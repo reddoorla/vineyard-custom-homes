@@ -7,6 +7,11 @@
   />
 </svelte:head>
 
+<!-- The site nav is white and sits over each page's dark hero. This page has no
+     hero, so a dark band stands in for one: without it the nav links were white on
+     white and the heading ran under the logo. -->
+<div class="bg-dark h-28" aria-hidden="true"></div>
+
 <main>
   <header>
     <h1>Accessibility fixtures</h1>
