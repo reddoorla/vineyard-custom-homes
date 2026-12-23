@@ -2,7 +2,7 @@
   "name": "sveltekit-prismic-starter-t-lemos",
   "version": "1.0.0",
   "private": true,
-  "packageManager": "pnpm@12.5.1",
+  "packageManager": "pnpm@12.10.0",
   "scripts": {
     "dev": "vite dev --host",
     "vite:dev": "vite dev --host",
