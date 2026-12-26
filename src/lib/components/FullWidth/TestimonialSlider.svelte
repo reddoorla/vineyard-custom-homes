@@ -1,6 +1,6 @@
 <script lang="ts">
   import { useSwipe, type SwipeCustomEvent } from "svelte-gestures";
-  import { onMount } from "svelte";
+  import { onDestroy, onMount } from "svelte";
   import featuredPlaceholder from "$lib/assets/images/background_placeholder.svg";
   import ContentWidth from "../ContentWidth/ContentWidth.svelte";
   import { PrismicImage } from "@prismicio/svelte";
@@ -54,36 +54,37 @@
 
   const SLIDER_TRANSITION_LENGTH_IN_MS: number = 2000;
 
-  const resetSliderToStart = (): void => {
-    setTimeout(() => (isSlideAnimated = false), SLIDER_TRANSITION_LENGTH_IN_MS);
-    setTimeout(() => (sliderIndex = 0), SLIDER_TRANSITION_LENGTH_IN_MS + 20);
-    setTimeout(() => (isSlideAnimated = true), SLIDER_TRANSITION_LENGTH_IN_MS + 40);
-  };
+  const wrap = (index: number, count: number) => ((index % count) + count) % count;
 
-  const resetSliderToEnd = (): void => {
-    setTimeout(() => (isSlideAnimated = false), SLIDER_TRANSITION_LENGTH_IN_MS);
-    setTimeout(
-      () => (sliderIndex = testimonialArray.length - 1),
-      SLIDER_TRANSITION_LENGTH_IN_MS + 20,
-    );
-    setTimeout(() => (isSlideAnimated = true), SLIDER_TRANSITION_LENGTH_IN_MS + 40);
+  // Past either end the slider shows a copy, and once that slide has arrived it
+  // steps, unanimated, to the original it copies. One timer, restarted by every
+  // move: fast clicks used to leave several behind, which pulled the slider back
+  // mid-slide. A click that would leave the last copy waits for that step.
+  let settle: ReturnType<typeof setTimeout> | undefined;
+  const move = (step: 1 | -1): void => {
+    const count = tripledTestimonials.length / 3;
+    const next = sliderIndex + step;
+    if (next < -count || next >= count * 2) return;
+    clearTimeout(settle);
+    isSlideAnimated = true;
+    sliderIndex = next;
+    if (next >= 0 && next < count) return;
+    settle = setTimeout(() => {
+      isSlideAnimated = false;
+      sliderIndex = wrap(next, count);
+      settle = setTimeout(() => (isSlideAnimated = true), 40);
+    }, SLIDER_TRANSITION_LENGTH_IN_MS);
   };
+  onDestroy(() => clearTimeout(settle));
 
-  const slideRight = (): void => {
-    sliderIndex--;
-    if (sliderIndex < 0) resetSliderToEnd();
-  };
-
-  const slideLeft = (): void => {
-    sliderIndex++;
-    if (sliderIndex >= testimonialArray.length) resetSliderToStart();
-  };
+  const slideRight = () => move(-1);
+  const slideLeft = () => move(1);
 
   // Which testimonial is showing, 1-based. The slider runs one past each end
   // onto a copy before it resets, so -1 is the last one and length the first.
   const shown = $derived.by(() => {
     const count = tripledTestimonials.length / 3;
-    return count ? (((sliderIndex % count) + count) % count) + 1 : 0;
+    return count ? wrap(sliderIndex, count) + 1 : 0;
   });
 
   const onScreen = (i: number) => i === tripledTestimonials.length / 3 + sliderIndex;

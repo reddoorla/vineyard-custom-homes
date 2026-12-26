@@ -17,6 +17,7 @@
   const content = $derived(data.page.data);
   const hasCredits = $derived(credits(content.team).length > 0);
   const quote = $derived(content.testimonial?.trim());
+  const attribution = $derived(content.testimonial_attribution?.trim());
 </script>
 
 {#key data}
@@ -52,9 +53,9 @@
             <blockquote class="type-h1 text-dark uppercase text-center max-w-[900px]">
               {quote}
             </blockquote>
-            {#if content.testimonial_attribution}
+            {#if attribution}
               <figcaption class="type-h3 text-dark mt-16 text-center">
-                {content.testimonial_attribution}
+                {attribution}
               </figcaption>
             {/if}
           </figure>

@@ -54,14 +54,17 @@ for (const path of PAGES) {
 }
 
 for (const path of ["/about", "/contact", "/gallery", "/dev/project-page?case=full"]) {
-  test(`${path}: no text on it is too faint`, async ({ page }) => {
-    await ready(page, path);
-    const { violations, passes } = await new AxeBuilder({ page })
-      .withRules(["color-contrast"])
-      .analyze();
-    expect(violations.flatMap((v) => v.nodes.map((n) => n.html))).toEqual([]);
-    expect(passes.map((p) => p.id)).toEqual(["color-contrast"]);
-  });
+  // 390 as well: headings shrink there, and stop counting as large text.
+  for (const width of [1280, 390])
+    test(`${path}: no text on it is too faint at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await ready(page, path);
+      const { violations, passes } = await new AxeBuilder({ page })
+        .withRules(["color-contrast"])
+        .analyze();
+      expect(violations.flatMap((v) => v.nodes.map((n) => n.html))).toEqual([]);
+      expect(passes.map((p) => p.id)).toEqual(["color-contrast"]);
+    });
 }
 
 test("buttons and the Instagram icon hover to the readable blue", async ({ page }) => {
@@ -124,6 +127,30 @@ test("the client slider exposes one quote at a time, and says which", async ({ p
   await expect(status).toHaveText(`Testimonial ${count} of ${count}`);
 });
 
+test("clicking past the client slider's end faster than it moves never empties it", async ({
+  page,
+}) => {
+  await ready(page, "/about");
+  const status = page.locator("[data-slide-status]");
+  await expect(status).toHaveText(/^Testimonial 1 of \d+$/);
+  const count = Number((await status.textContent())!.match(/of (\d+)/)![1]);
+  const exposed = page.locator('[data-client-slide][aria-hidden="false"]');
+  const next = page.getByRole("button", { name: "slide left" }).first();
+  const previous = page.getByRole("button", { name: "slide right" }).first();
+  // Dispatched, not clicked: all within one slide's two seconds.
+  for (let i = 0; i < count * 2 + 2; i++) await next.dispatchEvent("click");
+  await expect(exposed).toHaveCount(1);
+  await expect(status).toHaveText(`Testimonial ${count} of ${count}`);
+  // Once it has settled, back over the start and forward again stays put.
+  await page.waitForTimeout(2_500);
+  for (let i = 0; i < count; i++) await previous.dispatchEvent("click");
+  await next.dispatchEvent("click");
+  await expect(status).toHaveText(`Testimonial 1 of ${count}`);
+  await page.waitForTimeout(2_500);
+  await expect(status).toHaveText(`Testimonial 1 of ${count}`);
+  await expect(exposed).toHaveCount(1);
+});
+
 test("the phone menu is a labelled dialog with a close icon", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await ready(page, "/contact");
@@ -134,6 +161,10 @@ test("the phone menu is a labelled dialog with a close icon", async ({ page }) =
   await expect(menu.getByRole("button", { name: "close menu" }).locator("svg")).toHaveClass(
     /lucide-x\b/,
   );
+  // Focus on the menu's own background, as a click there leaves it, stays in.
+  await menu.focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(menu.getByRole("link", { name: "ABOUT US" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
   await expect(page.getByRole("button", { name: "open menu" })).toBeFocused();
