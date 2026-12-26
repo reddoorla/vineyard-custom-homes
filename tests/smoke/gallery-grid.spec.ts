@@ -299,6 +299,59 @@ test.describe("phone, 390px", () => {
   });
 });
 
+// The layout follows the slots when they change on a mounted page, as in a
+// Prismic preview: a swapped grid lays out as one that began that way (#151).
+for (const width of [1440, 390]) {
+  test(`a grid whose slots change re-lays itself out at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.locator("html[data-hydrated]").waitFor({ state: "attached" });
+    const shape = async (key: string) => {
+      const { slots, grid } = await tiles(page, key);
+      return {
+        height: Math.round(grid.bottom - grid.top),
+        tiles: [...slots].map(([n, b]) => [n, Math.round(b.width), Math.round(b.height)]),
+      };
+    };
+    for (const key of ["left-empty", "right-empty", "live"]) {
+      await page.locator("[data-swap]").click();
+      await expect(page.locator('[data-case="swap"]')).toHaveAttribute("data-shows", key);
+      expect(await shape("swap"), key).toEqual(await shape(key));
+    }
+  });
+}
+
+test("the full-width tiles ask for a full-width photo, the rest for half", async ({ page }) => {
+  const sizes = await page
+    .locator('[data-case="all"] [data-project-tile]')
+    .evaluateAll((els) =>
+      els.map((el) => [
+        el.querySelector("a")!.getAttribute("href")!.replace("/gallery/slot-", ""),
+        el.querySelector("img")!.sizes,
+      ]),
+    );
+  const half = "(min-width: 768px) 46vw, 92vw";
+  expect(Object.fromEntries(sizes)).toEqual({
+    1: "92vw",
+    2: half,
+    3: half,
+    4: half,
+    5: half,
+    6: half,
+    7: half,
+    8: "92vw",
+    9: half,
+    10: half,
+  });
+});
+
+test("a tile's link is called by its project's name alone, whatever its photo says", async ({
+  page,
+}) => {
+  const tile = page.locator('[data-case="described"] [data-project-tile]');
+  await expect(tile.locator("img")).toHaveAttribute("alt", "");
+  await expect(tile.getByRole("link")).toHaveAccessibleName("Slot 1");
+});
+
 test("every case at 1440, 1024 and 390 keeps a 36px gap between rows, and none outside them", async ({
   page,
 }) => {

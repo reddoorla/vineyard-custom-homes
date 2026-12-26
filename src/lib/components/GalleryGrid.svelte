@@ -25,7 +25,7 @@
   const rightColumn = $derived(Boolean(slot(4) || slot(5)));
 </script>
 
-<ProjectImage class="aspect-[4/3] md:aspect-video" project={slot(1)} />
+<ProjectImage class="aspect-[4/3] md:aspect-video" sizes="92vw" project={slot(1)} />
 {#if leftColumn || rightColumn}
   <div class="w-full flex flex-col md:flex-row gap-9 md:gap-0">
     <div class="{leftColumn ? 'flex' : 'hidden md:flex'} flex-col md:pr-9 md:w-2/5 gap-9">
@@ -61,7 +61,7 @@
     {/if}
   </div>
 {/if}
-<ProjectImage class="aspect-[4/3] md:aspect-video" project={slot(8)} />
+<ProjectImage class="aspect-[4/3] md:aspect-video" sizes="92vw" project={slot(8)} />
 {#if slot(9) || slot(10)}
   <div class="w-full flex flex-col md:flex-row gap-9 md:gap-0 justify-center">
     {#if slot(9)}

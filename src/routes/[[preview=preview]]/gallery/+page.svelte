@@ -2,47 +2,17 @@
   import vchMark from "$lib/assets/icons/vch-mark-lightsvg.svg";
   import vchVideoThumb from "$lib/assets/images/homethumb.jpg?as=run";
   import ContentWidth from "$lib/components/ContentWidth/ContentWidth.svelte";
-  import { isFilled } from "@prismicio/client";
-  import type { ProjectDocument } from "../../../../prismicio-types.js";
   import GalleryGrid from "$lib/components/GalleryGrid.svelte";
   import ScreenWidthMedia from "$lib/components/ScreenWidth/ScreenWidthMedia.svelte";
   import { vimeoIdOr } from "$lib/hero";
+  import { gallerySlots } from "$lib/gallerySlots";
 
   let { data } = $props();
 
-  let viewpoortWidth = $state(1024);
-
   const content = $derived(data.page.data);
 
-  const projects: ProjectDocument[] = $derived(data.projects);
-
-  const setProjectFromId = (id: string | undefined): ProjectDocument | null => {
-    if (typeof id === "undefined") return null;
-    return projects.find((proj) => proj.id === id) ?? null;
-  };
-
-  // The ten gallery slots, in order. A slot is null when it is empty or its
-  // project is hidden (tagged "hide", filtered out by +page.server.ts).
-  const slotFields = $derived([
-    content.project_one,
-    content.project_two,
-    content.project_three,
-    content.project_four,
-    content.project_five,
-    content.project_six,
-    content.project_seven,
-    content.project_eight,
-    content.project_nine,
-    content.project_ten,
-  ]);
-  const slots: (ProjectDocument | null)[] = $derived(
-    slotFields.map((field) =>
-      isFilled.contentRelationship(field) ? setProjectFromId(field.id) : null,
-    ),
-  );
+  const slots = $derived(gallerySlots(content, data.projects));
 </script>
-
-<svelte:window bind:innerWidth={viewpoortWidth} />
 
 <ScreenWidthMedia
   darken
