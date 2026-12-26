@@ -138,8 +138,9 @@ test("clicking past the client slider's end faster than it moves never empties i
   const next = page.getByRole("button", { name: "slide left" }).first();
   const previous = page.getByRole("button", { name: "slide right" }).first();
   // Dispatched, not clicked: all within one slide's two seconds.
-  for (let i = 0; i < count * 2 + 2; i++) await next.dispatchEvent("click");
-  await expect(exposed).toHaveCount(1);
+  for (let i = 0; i < count * 2 + 1; i++) await next.dispatchEvent("click");
+  // At once: a retrying check would wait until the slider had healed itself.
+  expect(await exposed.count()).toBe(1);
   await expect(status).toHaveText(`Testimonial ${count} of ${count}`);
   // Once it has settled, back over the start and forward again stays put.
   await page.waitForTimeout(2_500);
