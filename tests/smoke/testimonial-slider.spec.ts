@@ -127,11 +127,11 @@ test("a mouse already resting on the slider when the page loads holds the card",
   // slider's one question is answered for it: is the mouse on you?
   await page.addInitScript(() => {
     const matches = Element.prototype.matches;
-    Element.prototype.matches = function (selector: string) {
+    Element.prototype.matches = function (this: Element, selector: string) {
       if (selector === ":hover" && this.getAttribute("aria-roledescription") === "carousel")
         return true;
       return matches.call(this, selector);
-    };
+    } as typeof matches;
   });
   await open(page);
   await page.clock.runFor(40_000); // card 3, unpaused

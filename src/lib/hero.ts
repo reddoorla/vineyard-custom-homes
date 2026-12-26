@@ -10,12 +10,12 @@ const ADDRESS =
 
 export function vimeoIdOr(value: string | null | undefined, fallback: string): string {
   const text = value?.trim() ?? "";
-  const bare = text.match(/^(\d+)(?:\/([\da-f]{6,}))?(?:[/?#].*)?$/i);
-  if (bare) return bare[2] ? `${bare[1]}/${bare[2]}` : bare[1];
+  const bare = text.match(/^(\d+)(?:\/([\da-f]{6,}))?(?=[/?#]|$)[^?#]*(?:\?([^#]*))?/i);
   // Embed code: its src, whose `&` is written `&amp;` in HTML.
   const embed = text.match(/<iframe[^>]*\ssrc=["']([^"']+)["']/i);
   const address = (embed ? embed[1].replaceAll("&amp;", "&") : text).match(ADDRESS);
-  if (!address) return fallback;
-  const hash = address[2] ?? new URLSearchParams(address[3]).get("h");
-  return hash ? `${address[1]}/${hash}` : address[1];
+  const found = bare ?? address;
+  if (!found) return fallback;
+  const hash = found[2] ?? new URLSearchParams(found[3]).get("h");
+  return hash ? `${found[1]}/${hash}` : found[1];
 }

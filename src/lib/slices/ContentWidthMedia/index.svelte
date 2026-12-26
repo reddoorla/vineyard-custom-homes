@@ -110,14 +110,14 @@
   };
   // `none` gives the box no shape, so it takes the photo's own (from the width
   // and height PrismicImage sets) and nothing is cropped. A video has no shape
-  // Prismic knows, so `none` with a Vimeo id, or a photo without usable dimensions, falls back to 16:9. The
-  // background video itself is unchanged: 16:9 at the box's full height, so in
+  // Prismic knows, so `none` with a Vimeo id, or a photo without usable
+  // dimensions, falls back to 16:9. The background video itself is unchanged: 16:9 at the box's full height, so in
   // every box at least as tall as 16:9 it covers the box and its sides are cropped.
   const single = $derived.by(() => {
     if (slice.variation !== "default") return "";
     const { image_aspect, image, vimeo_id } = slice.primary;
     const { width = 0, height = 0 } = image?.dimensions ?? {};
-    if (image_aspect === "none" && !vimeo_id && width > 0 && height > 0) return "";
+    if (image_aspect === "none" && !parseVimeo(vimeo_id).id && width > 0 && height > 0) return "";
     const key = image_aspect && Object.hasOwn(singleAspects, image_aspect) ? image_aspect : "16:9";
     return singleAspects[key];
   });

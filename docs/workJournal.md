@@ -600,6 +600,8 @@ Usage: recorded in the home base entry for this session (`journal/`, 2026-12-26)
 
 **Hero Vimeo fields take what people paste (#162):** an address with no `https://`, the owner's "manage" page, a showcase, a channel, whole embed code; and an unlisted video keeps the hash its player needs. **Hero stills are `alt=""`** unless an editor describes them, where every one was read out as "background image" (part of #78).
 
+**Review.** Round 1 found one major, mine: splitting the tile left its outer box clipping, which cut off the link's keyboard focus ring. Taking the clip off then broke four gallery sizes, because `overflow: hidden` had also been what let a tile shrink in its column; `min-h-0` does that alone. The tile's button moved to its top corner, clear of a long project name. A pause pressed while the real player was still loading held at all five delays tried, 0 to 1.5 s.
+
 **#135 item 3**, the empty column beside a tall video, stays as it is by the operator's answer of 12-26.
 
 Usage: recorded in the home base entry for this session (`journal/`, 2026-12-26).
