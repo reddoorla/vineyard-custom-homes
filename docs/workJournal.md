@@ -582,4 +582,6 @@ What a page is to someone who cannot see it, or can only just. The visible choic
 
 **Defect caught by comparing pixels.** The type styles were on bare `h1` to `h4`, so moving a heading's level needed classes (`.type-h1` to `.type-h4`). `.type-h3` first said nothing about the font, and an `h2` wearing it took `h2`'s Museo where the old `h3` inherited Proxima. All 175 tests passed; the before and after diff of seven pages at three widths showed it, and a test now holds it. After the fix, home, gallery and 404 are pixel-identical to `staging` at all three widths.
 
+**A correction to the entry before this one.** It says #103 will show as merged once `staging` is promoted. The landing script squashed #187, so it will not; #103 can be closed as superseded then.
+
 Usage: recorded in the home base entry for this session (`journal/`, 2026-12-26).
