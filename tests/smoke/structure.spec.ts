@@ -53,7 +53,7 @@ for (const path of PAGES) {
   });
 }
 
-// Every WCAG 2.1 A and AA rule axe has, on every kind of page.
+// Every WCAG 2.1 A and AA rule axe runs by default, on every kind of page.
 const scan = async (page: Page, path: string) => {
   await ready(page, path);
   const { violations, passes } = await new AxeBuilder({ page })
@@ -72,14 +72,18 @@ for (const path of ["/", "/about", "/contact", "/gallery", "/dev/project-page?ca
     });
 }
 
-test("the gallery's first two project pages pass every WCAG A and AA check", async ({ page }) => {
-  await ready(page, "/gallery");
-  const hrefs = await page
-    .locator("[data-project-tile] a")
-    .evaluateAll((links) => links.map((a) => a.getAttribute("href")!));
-  expect(hrefs.length).toBeGreaterThan(1);
-  for (const href of hrefs.slice(0, 2)) expect(await scan(page, href)).toContain("image-alt");
-});
+for (const width of [1280, 390])
+  test(`the gallery's first two projects pass every WCAG A and AA check at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await ready(page, "/gallery");
+    const hrefs = await page
+      .locator("[data-project-tile] a")
+      .evaluateAll((links) => links.map((a) => a.getAttribute("href")!));
+    expect(hrefs.length).toBeGreaterThan(1);
+    for (const href of hrefs.slice(0, 2)) expect(await scan(page, href)).toContain("image-alt");
+  });
 
 test("buttons and the Instagram icon hover to the readable blue", async ({ page }) => {
   await ready(page, "/");

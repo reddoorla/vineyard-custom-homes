@@ -20,22 +20,30 @@
 
   let { slots }: { slots: (ProjectDocument | null)[] } = $props();
 
+  // Each photo's `sizes`. A 16:9 photo cropped to a taller tile is drawn wider
+  // than the tile, so it needs a wider file than the tile's own width: a square
+  // tile, or a tall one as high as a square beside it, about as wide as the
+  // whole grid; slots 2 and 5 three quarters of it. The grid stops growing at 1440px, a 1565px screen.
+  const FULL = "(min-width: 1565px) 1440px, 92vw";
+  const CROPPED = "(min-width: 1565px) 1080px, (min-width: 768px) 70vw, 92vw";
+
   const slot = (n: number) => slots[n - 1] ?? null;
   const leftColumn = $derived(Boolean(slot(2) || slot(3)));
   const rightColumn = $derived(Boolean(slot(4) || slot(5)));
 </script>
 
-<ProjectImage class="aspect-[4/3] md:aspect-video" sizes="92vw" project={slot(1)} />
+<ProjectImage class="aspect-[4/3] md:aspect-video" sizes={FULL} project={slot(1)} />
 {#if leftColumn || rightColumn}
   <div class="w-full flex flex-col md:flex-row gap-9 md:gap-0">
     <div class="{leftColumn ? 'flex' : 'hidden md:flex'} flex-col md:pr-9 md:w-2/5 gap-9">
-      <ProjectImage class="aspect-[3/4]" isVertical={true} project={slot(2)} />
+      <ProjectImage class="aspect-[3/4]" isVertical={true} sizes={CROPPED} project={slot(2)} />
       <ProjectImage class="aspect-[4/3]" project={slot(3)} />
     </div>
     <div class="{rightColumn ? 'flex' : 'hidden md:flex'} flex-col md:w-3/5 gap-9">
-      <ProjectImage class="aspect-[4/3] md:aspect-square" project={slot(4)} />
+      <ProjectImage class="aspect-[4/3] md:aspect-square" sizes={FULL} project={slot(4)} />
       <ProjectImage
         class="aspect-[4/3] {leftColumn ? 'md:aspect-auto md:h-full' : ''}"
+        sizes={CROPPED}
         project={slot(5)}
       />
     </div>
@@ -47,7 +55,7 @@
   <div class="w-full flex flex-col md:flex-row gap-9 md:gap-0 justify-center">
     {#if slot(6)}
       <div class="flex flex-col md:pr-9 md:w-3/5 gap-9">
-        <ProjectImage class="aspect-[4/3] md:aspect-square" project={slot(6)} />
+        <ProjectImage class="aspect-[4/3] md:aspect-square" sizes={FULL} project={slot(6)} />
       </div>
     {/if}
     {#if slot(7)}
@@ -55,13 +63,14 @@
         <ProjectImage
           class="aspect-[3/4] {slot(6) ? 'md:aspect-auto md:h-full' : ''}"
           isVertical={true}
+          sizes={FULL}
           project={slot(7)}
         />
       </div>
     {/if}
   </div>
 {/if}
-<ProjectImage class="aspect-[4/3] md:aspect-video" sizes="92vw" project={slot(8)} />
+<ProjectImage class="aspect-[4/3] md:aspect-video" sizes={FULL} project={slot(8)} />
 {#if slot(9) || slot(10)}
   <div class="w-full flex flex-col md:flex-row gap-9 md:gap-0 justify-center">
     {#if slot(9)}
@@ -69,13 +78,14 @@
         <ProjectImage
           class="aspect-[3/4] {slot(10) ? 'md:aspect-auto md:h-full' : ''}"
           isVertical={true}
+          sizes={FULL}
           project={slot(9)}
         />
       </div>
     {/if}
     {#if slot(10)}
       <div class="flex flex-col md:w-3/5 gap-9">
-        <ProjectImage class="aspect-[4/3] md:aspect-square" project={slot(10)} />
+        <ProjectImage class="aspect-[4/3] md:aspect-square" sizes={FULL} project={slot(10)} />
       </div>
     {/if}
   </div>

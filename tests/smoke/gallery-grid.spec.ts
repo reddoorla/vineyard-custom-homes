@@ -320,7 +320,7 @@ for (const width of [1440, 390]) {
   });
 }
 
-test("the full-width tiles ask for a full-width photo, the rest for half", async ({ page }) => {
+test("each tile asks for a photo as wide as it draws it, cropping included", async ({ page }) => {
   const sizes = await page
     .locator('[data-case="all"] [data-project-tile]')
     .evaluateAll((els) =>
@@ -329,18 +329,19 @@ test("the full-width tiles ask for a full-width photo, the rest for half", async
         el.querySelector("img")!.sizes,
       ]),
     );
-  const half = "(min-width: 768px) 46vw, 92vw";
+  const full = "(min-width: 1565px) 1440px, 92vw";
+  const cropped = "(min-width: 1565px) 1080px, (min-width: 768px) 70vw, 92vw";
   expect(Object.fromEntries(sizes)).toEqual({
-    1: "92vw",
-    2: half,
-    3: half,
-    4: half,
-    5: half,
-    6: half,
-    7: half,
-    8: "92vw",
-    9: half,
-    10: half,
+    1: full,
+    2: cropped,
+    3: "(min-width: 768px) 46vw, 92vw",
+    4: full,
+    5: cropped,
+    6: full,
+    7: full,
+    8: full,
+    9: full,
+    10: full,
   });
 });
 
