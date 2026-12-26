@@ -587,3 +587,19 @@ What a page is to someone who cannot see it, or can only just. The visible choic
 **A correction to the entry before this one.** It says #103 will show as merged once `staging` is promoted. The landing script squashed #187, so it will not; #103 can be closed as superseded then.
 
 Usage: recorded in the home base entry for this session (`journal/`, 2026-12-26).
+
+## 2026-12-26 — Issue cleanup 3: videos and the partner slider can be stopped (#83, #90, #121, #122, #135, #156, #157, #158, #162, #163)
+
+**What a visitor sees.** Each background video has a small pause and play button in its bottom right corner, once the video itself is there; the operator picked it on 12-26. It is on page heroes, the home page's second video, project tiles and project-page loops. Someone whose device asks for less motion gets the still, and nothing loads from Vimeo. The partner quotes on About have the same button: on hover with a mouse, on focus with a keyboard, always on touch. With reduced motion, all seven pages compared are pixel-identical to the PR before at 1280, 900 and 390.
+
+**One component where there were six iframes.** `BackgroundVideo` holds the embed and `BackgroundVideoToggle` the button. They are apart because a hero's iframe sits behind the content in a box wider than the screen. The button talks to Vimeo by `postMessage`, with no player library. The player ignores messages until it says it is ready and then starts itself, so a pause pressed early is sent again at that point. Tests use a stub that behaves so; I also ran it against the real player, where the clock stood still at 4.535 s while paused and moved again on play.
+
+**A project tile is now a box holding a link and a button.** The button could not go in the link: that is invalid HTML, and pressing it would have opened the project.
+
+**#122 settled by deleting.** The `none` single set its shape twice, once in a style and once through the photo's own width and height, so no test could tell the style was needed. It was not.
+
+**Hero Vimeo fields take what people paste (#162):** an address with no `https://`, the owner's "manage" page, a showcase, a channel, whole embed code; and an unlisted video keeps the hash its player needs. **Hero stills are `alt=""`** unless an editor describes them, where every one was read out as "background image" (part of #78).
+
+**#135 item 3**, the empty column beside a tall video, stays as it is by the operator's answer of 12-26.
+
+Usage: recorded in the home base entry for this session (`journal/`, 2026-12-26).

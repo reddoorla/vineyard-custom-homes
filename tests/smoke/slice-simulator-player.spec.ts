@@ -69,13 +69,13 @@ const parentHtml = (frameSrc: string) => `<!doctype html>
 
 const empty = { url: null, alt: null, copyright: null, dimensions: null, id: null, edit: null };
 
-const playerSlice = (image_aspect: string) => ({
+const playerSlice = (image_aspect: string, vimeo_id = VERTICAL) => ({
   id: "content_width_media$sim-player",
   slice_type: "content_width_media",
   slice_label: null,
   variation: "default",
   version: "initial",
-  primary: { image: empty, vimeo_id: VERTICAL, image_aspect, show_as_player: true },
+  primary: { image: empty, vimeo_id, image_aspect, show_as_player: true },
   items: [],
 });
 
@@ -156,4 +156,18 @@ test("when Vimeo refuses, the simulator's player falls back to 16:9", async ({ p
   await expect.poll(() => oembed.length).toBeGreaterThan(0);
   await page.waitForTimeout(500);
   expect(await ratioOff(box, 16 / 9)(), "16:9 with no oEmbed shape").toBeLessThan(0.01);
+});
+
+test("typing an id asks Vimeo once, for the finished id", async ({ page, baseURL }) => {
+  const { oembed, post, box } = await openSimulator(page, baseURL, 200);
+  for (let i = 1; i <= VERTICAL.length; i++) {
+    await post([playerSlice("16:9", VERTICAL.slice(0, i))]);
+    await page.waitForTimeout(120);
+  }
+  await expect
+    .poll(ratioOff(box, 1080 / 1920), { message: "the finished id's shape arrived" })
+    .toBeLessThan(0.01);
+  expect(oembed.map((url) => new URL(url).searchParams.get("url"))).toEqual([
+    `https://vimeo.com/${VERTICAL}`,
+  ]);
 });

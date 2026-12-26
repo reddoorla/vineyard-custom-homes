@@ -30,7 +30,13 @@
     Array.from({ length: 10 }, (_, i) => (filled.includes(i + 1) ? project(i + 1) : null));
 
   const all = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  // A tile with a preview video: tests/smoke/background-video.spec.ts.
+  const video = project(1);
   const cases = {
+    video: [
+      { ...video, data: { ...video.data, preview_vimeo: "76979871" } } as ProjectDocument,
+      ...Array.from({ length: 9 }, () => null),
+    ],
     all: only(...all),
     live: only(1, 2, 3, 4, 5, 6),
     "lone-seven": only(...all.filter((n) => n !== 6)),

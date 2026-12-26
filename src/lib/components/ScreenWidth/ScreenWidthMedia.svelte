@@ -1,5 +1,7 @@
 <script lang="ts">
-  import VimeoGate from "$lib/components/VimeoGate.svelte";
+  import BackgroundVideo from "$lib/components/BackgroundVideo.svelte";
+  import BackgroundVideoToggle from "$lib/components/BackgroundVideoToggle.svelte";
+  import { BackgroundVideo as Video } from "$lib/backgroundVideo.svelte";
   import placeholder from "../../assets/images/background_placeholder.svg";
   import { PrismicImage } from "@prismicio/svelte";
   import { isFilled, type ImageField } from "@prismicio/client";
@@ -9,7 +11,9 @@
   let {
     src = "",
     field = undefined as ImageField | undefined,
-    altText = "background image",
+    // Empty: the still is decoration behind the page's own words, unless its
+    // editor described it. Pass a text for a still that needs one.
+    altText = "",
     placeholderSide = "right",
     vimeoId = "",
     darken = false,
@@ -21,6 +25,7 @@
     class: passedClasses = "",
     children = undefined,
   } = $props();
+  const video = new Video();
   let viewportHeight: number = $state(1024);
   let viewportWidth: number = $state(768);
 </script>
@@ -41,7 +46,8 @@
          `src`, so a hero nobody has given an image looks as it did before. -->
     {#if isFilled.image(field)}
       <PrismicImage
-        field={withFallbackAlt(field, altText)}
+        field={altText ? withFallbackAlt(field, altText) : field}
+        fallbackAlt={altText ? undefined : ""}
         widths={cappedWidths(field)}
         sizes="100vw"
         fetchpriority={priority ? "high" : undefined}
@@ -63,20 +69,14 @@
 {src === placeholder ? 'lg:w-[45%] md:h-auto' : ''}"
       />
     {/if}
-    {#if vimeoId}
-      <VimeoGate>
-        <iframe
-          title="background video"
-          src={`https://player.vimeo.com/video/${vimeoId}?background=1&muted=1&loop=1&autoplay=1&dnt=1`}
-          class="aspect-video absolute contrast-[1.15] -z-10"
-          style={((viewportHeight * percentHeight) / 100) * 16 > viewportWidth * 9
-            ? `height: ${percentHeight}lvh; min-width: 100%`
-            : `width: 100vw; min-height: ${percentHeight}lvh`}
-          frameborder="0"
-          allowfullscreen
-        ></iframe>
-      </VimeoGate>
-    {/if}
+    <BackgroundVideo
+      {video}
+      {vimeoId}
+      class="aspect-video absolute contrast-[1.15] -z-10"
+      style={((viewportHeight * percentHeight) / 100) * 16 > viewportWidth * 9
+        ? `height: ${percentHeight}lvh; min-width: 100%`
+        : `width: 100vw; min-height: ${percentHeight}lvh`}
+    />
     {#if darken}
       <div
         class="bg-darken-gradient pointer-events-none absolute w-full h-full top-0 left-0 -z-10"
@@ -84,6 +84,7 @@
     {/if}
   </div>
   {@render children?.()}
+  <BackgroundVideoToggle {video} />
 </section>
 
 <style>

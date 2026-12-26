@@ -174,6 +174,14 @@ export const playerSlices = [
   // column keeps its `image aspect` box, exactly as before.
   mixed("mixed-off", true, false),
   mixed("mixed-right-off", false, false),
+  // Fields with no id in them, only a stray space or a lone hash: no video (#135).
+  // The two col has the toggle on, where the row falls back to the old boxes.
+  single("no-id-off", " ", false, poster),
+  {
+    ...photosOnly,
+    id: "content_width_media$player-no-id-two",
+    primary: { ...photosOnly.primary, vimeo_id_one: " ", vimeo_id_two: "/hash" },
+  } as unknown as ContentWidthMediaSlice,
   ...textSlices,
 ];
 
