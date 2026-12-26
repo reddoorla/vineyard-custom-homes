@@ -8,8 +8,9 @@
 // wired to a real Prismic repo (getByUID("page","home") resolves). On the bare
 // placeholder starter, `/` returns 404 (the Prismic lookup throws → error(404)),
 // so the `/` case only goes green after Prismic is wired — by design, since the
-// gate is about real site health. The hydration marker `footer` is the shared
-// layout footer, present on every page including the error page.
+// gate is about real site health. The hydration marker is `html[data-hydrated]`,
+// which the root layout writes in onMount; the server-rendered `footer` used
+// before proved paint, not hydration.
 
 export type SmokeRoute = {
   /** Route path to visit, e.g. "/" or "/about". */
@@ -23,8 +24,8 @@ export type SmokeRoute = {
 };
 
 export const smokeRoutes: SmokeRoute[] = [
-  { path: "/", name: "home", hydrationMarker: "footer" },
+  { path: "/", name: "home", hydrationMarker: "html[data-hydrated]" },
   // The About hero reads an `about` singleton that may not exist yet; a
   // missing one must still load the page (its built-in hero).
-  { path: "/about", name: "about", hydrationMarker: "footer" },
+  { path: "/about", name: "about", hydrationMarker: "html[data-hydrated]" },
 ];

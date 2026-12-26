@@ -61,6 +61,17 @@ const netlifyEnv = (context: string) => ({
   DEPLOY_URL: "https://6123abc--example-site.netlify.app",
   DEPLOY_PRIME_URL: "https://deploy-preview-4--example-site.netlify.app",
   SITE_NAME: "example-site",
+  SITE_ID: "11111111-2222-3333-4444-555555555555",
+  BUILD_ID: "6123abc0000000000000000b",
+  DEPLOY_ID: "6123abc0000000000000000a",
+  REPOSITORY_URL: "https://github.com/example/example-site",
+  // This site's branch deploy is `staging`.
+  BRANCH: { production: "main", "branch-deploy": "staging" }[context] ?? "feature",
+  HEAD: { production: "main", "branch-deploy": "staging" }[context] ?? "feature",
+  COMMIT_REF: "0123456789abcdef0123456789abcdef01234567",
+  CACHED_COMMIT_REF: "89abcdef0123456789abcdef0123456789abcdef",
+  PULL_REQUEST: context === "deploy-preview" ? "true" : "false",
+  REVIEW_ID: "4",
 });
 
 async function withNetlifyEnv<T>(context: string, run: () => Promise<T>): Promise<T> {
@@ -158,12 +169,15 @@ function envReads(source: string): { type: "public" | "private"; name: string }[
   );
   for (const [, binding, type] of namespaces) {
     for (const [, name] of source.matchAll(
-      new RegExp(`\\b${binding}\\??\\.([A-Z][A-Z0-9_]*)`, "g"),
+      new RegExp(`\\b${binding}\\s*\\??\\.\\s*([A-Z][A-Z0-9_]*)`, "g"),
     )) {
       add(type, name);
     }
     for (const [, name] of source.matchAll(
-      new RegExp(`\\b${binding}\\[\\s*["'\`]([A-Z][A-Z0-9_]*)["'\`]\\s*\\]`, "g"),
+      new RegExp(
+        `\\b${binding}\\s*(?:\\?\\.\\s*)?\\[\\s*["'\`]([A-Z][A-Z0-9_]*)["'\`]\\s*\\]`,
+        "g",
+      ),
     )) {
       add(type, name);
     }
@@ -181,6 +195,33 @@ function envReads(source: string): { type: "public" | "private"; name: string }[
   }
   return reads;
 }
+
+// Every use of a namespace import that the scan above cannot look up: anything
+// but `env.NAME`, `env["NAME"]` and a plain `const { NAME, OTHER: o } = env`.
+// So a computed key, a cast, `env!`, an alias, a spread, a rest or
+// `Object.entries(env)` all count, without a pattern for each.
+function computedEnvReads(source: string): string[] {
+  const code = withoutComments(source);
+  const imports = /import\s+\*\s+as\s+(\w+)\s+from\s+["']\$app\/env\/(?:public|private)["'];?/g;
+  const body = code.replace(imports, "");
+  return [...code.matchAll(imports)].flatMap(([, binding]) => {
+    // `(?<![\w$.])`: `import.meta.env` and `myenv` are other things.
+    const uses = body
+      .replace(new RegExp(`\\{[\\s\\w,:]*\\}\\s*=\\s*${binding}\\b(?!\\s*[.?![(])`, "g"), "")
+      .matchAll(
+        new RegExp(
+          `(?<![\\w$.])${binding}\\b(?!\\s*\\??\\.\\s*[A-Z])(?!\\s*(?:\\?\\.\\s*)?\\[\\s*(["'\`])[A-Z][A-Z0-9_]*\\1\\s*\\]).{0,20}`,
+          "g",
+        ),
+      );
+    return [...uses].map(([use]) => use.trim());
+  });
+}
+
+// Comments out, so a JSDoc `import("…")` type is not read as code. Line
+// comments only where they start a line: `//` inside a string is a URL.
+const withoutComments = (source: string) =>
+  source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 
 test.describe("environment variables (kit 3 exposes only what src/env.ts declares)", () => {
   const files = walk(join(repoRoot, "src"));
@@ -201,6 +242,8 @@ test.describe("environment variables (kit 3 exposes only what src/env.ts declare
       'export { REEXPORTED } from "$app/env/private";',
       'env["BRACKETED"];',
       "const { DESTRUCTURED, RENAMED: r } = env;",
+      "env\n  .SPLIT;",
+      'env?.["OPTIONAL_BRACKETED"];',
     ].join("\n");
     expect(
       envReads(source)
@@ -212,8 +255,10 @@ test.describe("environment variables (kit 3 exposes only what src/env.ts declare
         "private:DESTRUCTURED",
         "private:DOTTED",
         "private:OPTIONAL",
+        "private:OPTIONAL_BRACKETED",
         "private:REEXPORTED",
         "private:RENAMED",
+        "private:SPLIT",
         "public:NAMED_A",
         "public:NAMED_B",
       ].sort(),
@@ -246,6 +291,30 @@ test.describe("environment variables (kit 3 exposes only what src/env.ts declare
     expect(unscannable.test('import * as env from "$app/env/private";')).toBe(false);
     const offenders = files.filter((file) => unscannable.test(readFileSync(file, "utf8")));
     expect(offenders.map((f) => relative(repoRoot, f))).toEqual([]);
+
+    const namespace = 'import * as env from "$app/env/private";\n';
+    expect(computedEnvReads(`${namespace}env[name];`)).toEqual(["env[name];"]);
+    expect(computedEnvReads(`${namespace}env?.[\`A_${"${x}"}\`];`)).toHaveLength(1);
+    for (const missed of [
+      "(env as Record<string, string>)[KEY];",
+      'const { ["NAME"]: leak } = env;',
+      "const { NAME, ...rest } = env;",
+      "const alias = env;",
+      "env!.NAME;",
+      "Object.entries(env);",
+    ])
+      expect(computedEnvReads(namespace + missed), missed).toHaveLength(1);
+    expect(
+      computedEnvReads(
+        `${namespace}env["NAME"]; other[name]; env?.NAME; const { A, B: b } = env;
+        import.meta.env[name]; // env[name]
+        `.replace("// env", "\n// env"),
+      ),
+    ).toEqual([]);
+    const computed = files.flatMap((file) =>
+      computedEnvReads(readFileSync(file, "utf8")).map((r) => `${relative(repoRoot, file)}: ${r}`),
+    );
+    expect(computed).toEqual([]);
   });
 
   test("imports nothing from $app/stores, whose stores throw app_stores_removed in kit 3", () => {
@@ -281,7 +350,7 @@ test.describe("routing on kit 3", () => {
     expect(preview["~standard"].validate("about").issues).toHaveLength(1);
   });
 
-  test("ends a Prismic preview through the local PrismicPreview, with kit 3's goto options", () => {
+  test("ends a Prismic preview through the local PrismicPreview", () => {
     // @prismicio/svelte 2.x passes { invalidateAll, noScroll }, which kit 3
     // rejects in dev (goto_options_removed) and ignores in production
     // (the page jumps to the top). reddoor-starter#188.
@@ -297,12 +366,19 @@ test.describe("routing on kit 3", () => {
     expect(upstream.test('import { enableAutoPreviews } from "@prismicio/svelte/kit";')).toBe(
       false,
     );
-    const offenders = walk(join(repoRoot, "src")).filter((file) =>
-      upstream.test(readFileSync(file, "utf8")),
-    );
+    // A dynamic import reaches it too. A JSDoc type (`import("…").Name` in
+    // src/lib/prismicio.js) loads nothing, so comments are taken out first.
+    const dynamic = /import\s*\(\s*["'`]@prismicio\/svelte\/kit["'`]/;
+    expect(dynamic.test('const kit = await import("@prismicio/svelte/kit");')).toBe(true);
+    const prismicio = readFileSync(join(repoRoot, "src/lib/prismicio.js"), "utf8");
+    expect(dynamic.test(prismicio), "the JSDoc type the control relies on").toBe(true);
+    expect(dynamic.test(withoutComments(prismicio))).toBe(false);
+    const offenders = walk(join(repoRoot, "src")).filter((file) => {
+      const source = readFileSync(file, "utf8");
+      return upstream.test(source) || dynamic.test(withoutComments(source));
+    });
     expect(offenders.map((f) => relative(repoRoot, f))).toEqual([]);
-    const local = readFileSync(join(repoRoot, "src/lib/components/PrismicPreview.svelte"), "utf8");
-    expect(local).toContain("reset: false");
-    expect(local).not.toMatch(/noScroll|keepFocus|invalidateAll/);
+    // How a preview ends (leaves /preview, keeps the scroll position) is
+    // asserted in a browser: tests/smoke/prismic-toolbar.spec.ts.
   });
 });
