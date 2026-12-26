@@ -53,19 +53,37 @@ for (const path of PAGES) {
   });
 }
 
-for (const path of ["/about", "/contact", "/gallery", "/dev/project-page?case=full"]) {
+// Every WCAG 2.1 A and AA rule axe runs by default, on every kind of page.
+const scan = async (page: Page, path: string) => {
+  await ready(page, path);
+  const { violations, passes } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.html}`))).toEqual([]);
+  expect(passes.map((p) => p.id)).toContain("color-contrast");
+  return passes.map((p) => p.id);
+};
+for (const path of ["/", "/about", "/contact", "/gallery", "/dev/project-page?case=full"]) {
   // 390 as well: headings shrink there, and stop counting as large text.
   for (const width of [1280, 390])
-    test(`${path}: no text on it is too faint at ${width}px`, async ({ page }) => {
+    test(`${path} passes every WCAG A and AA check at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
-      await ready(page, path);
-      const { violations, passes } = await new AxeBuilder({ page })
-        .withRules(["color-contrast"])
-        .analyze();
-      expect(violations.flatMap((v) => v.nodes.map((n) => n.html))).toEqual([]);
-      expect(passes.map((p) => p.id)).toEqual(["color-contrast"]);
+      await scan(page, path);
     });
 }
+
+for (const width of [1280, 390])
+  test(`the gallery's first two projects pass every WCAG A and AA check at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await ready(page, "/gallery");
+    const hrefs = await page
+      .locator("[data-project-tile] a")
+      .evaluateAll((links) => links.map((a) => a.getAttribute("href")!));
+    expect(hrefs.length).toBeGreaterThan(1);
+    for (const href of hrefs.slice(0, 2)) expect(await scan(page, href)).toContain("image-alt");
+  });
 
 test("buttons and the Instagram icon hover to the readable blue", async ({ page }) => {
   await ready(page, "/");

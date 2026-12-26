@@ -167,3 +167,15 @@ for (const width of [390, 767, 768, 1100, 1440]) {
     }
   });
 }
+
+test("a slice photo nobody has described is still called a photo, never its file name", async ({
+  page,
+}) => {
+  await page.goto(ROUTE, { waitUntil: "domcontentloaded" });
+  const alts = await page
+    .locator("section img")
+    .evaluateAll((imgs) => imgs.map((img) => img.getAttribute("alt")));
+  expect(alts.length).toBeGreaterThan(0);
+  expect(alts.filter((alt) => !alt?.trim())).toEqual([]);
+  expect(alts).toContain("Vineyard Custom Homes project photo");
+});

@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { NotFoundError, PrismicError } from "@prismicio/client";
 import { vimeoIdOr } from "../../src/lib/hero";
+import { gallerySlots } from "../../src/lib/gallerySlots";
 import { routes } from "../../src/lib/prismic-routes";
 import { orNull } from "../../src/lib/singletons";
 
@@ -56,4 +57,20 @@ test("a singleton nobody has made is null; any other failure is thrown", async (
   expect(await orNull(Promise.resolve("document"))).toBe("document");
   expect(await orNull(Promise.reject(none))).toBeNull();
   await expect(orNull(Promise.reject(down))).rejects.toBe(down);
+});
+
+test("each gallery slot shows its own field's project; empty and hidden ones show none", () => {
+  const names = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+  const link = (id: string) => ({ link_type: "Document", id, type: "project", tags: [] });
+  const gallery = (skip: string) =>
+    Object.fromEntries(
+      names.map((n) => [`project_${n}`, n === skip ? { link_type: "Any" } : link(`id-${n}`)]),
+    ) as never;
+  // Out of order, so a slot cannot be right by position.
+  const projects = [...names].reverse().map((n) => ({ id: `id-${n}` })) as never[];
+  const shown = (data: never, from: never[]) =>
+    gallerySlots(data, from).map((p) => p?.id.replace("id-", "") ?? null);
+  expect(shown(gallery(""), projects)).toEqual(names);
+  expect(shown(gallery("four"), projects)[3]).toBeNull();
+  expect(shown(gallery(""), projects.slice(1))[9]).toBeNull();
 });

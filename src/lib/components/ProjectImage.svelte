@@ -12,12 +12,19 @@
     project?: ProjectDocument | null;
     isVertical?: boolean;
     class?: string;
+    /** The photo's `sizes`: how wide the tile is on screen. */
+    sizes?: string;
   }
 
   const video = new Video();
   let isHovered = $state(false);
 
-  let { project, class: passedClasses = "", isVertical = false }: ProjectImageProps = $props();
+  let {
+    project,
+    class: passedClasses = "",
+    isVertical = false,
+    sizes = "(min-width: 768px) 46vw, 92vw",
+  }: ProjectImageProps = $props();
 
   const vimeoId = $derived(
     vimeoIdOr(project?.data.preview_vimeo, vimeoIdOr(project?.data.hero_vimeo_id, "")),
@@ -38,6 +45,7 @@
       onfocus={() => (isHovered = true)}
       onblur={() => (isHovered = false)}
     >
+      <!-- alt="": the project's name below is what the link is called. -->
       <PrismicImage
         field={isFilled.image(project.data.preview_image)
           ? project.data.preview_image
@@ -47,7 +55,8 @@
             ? project.data.preview_image
             : project.data.hero_image,
         )}
-        sizes="(min-width: 768px) 46vw, 92vw"
+        {sizes}
+        alt=""
         loading="lazy"
         class="h-full w-full object-cover absolute top-0 left-0 transition duration-1000 {isHovered
           ? 'scale-105'

@@ -7,6 +7,7 @@
   import TextBlock from "$lib/components/TextBlock.svelte";
   import type { ContentWidthMediaSlice } from "../../../../prismicio-types";
   import { cappedWidths } from "@reddoorla/maintenance/images";
+  import { withFallbackAlt } from "$lib/image-alt";
   import { isFilled, type ImageField, type RichTextField } from "@prismicio/client";
   import { parseVimeo, type VimeoShapes } from "$lib/vimeoShapes";
 
@@ -110,8 +111,9 @@
   // `none` gives the box no shape, so it takes the photo's own (from the width
   // and height PrismicImage sets) and nothing is cropped. A video has no shape
   // Prismic knows, so `none` with a Vimeo id, or a photo without usable
-  // dimensions, falls back to 16:9. The background video itself is unchanged: 16:9 at the box's full height, so in
-  // every box at least as tall as 16:9 it covers the box and its sides are cropped.
+  // dimensions, falls back to 16:9. The background video itself is unchanged:
+  // 16:9 at the box's full height, so in every box at least as tall as 16:9 it
+  // covers the box and its sides are cropped.
   const single = $derived.by(() => {
     if (slice.variation !== "default") return "";
     const { image_aspect, image, vimeo_id } = slice.primary;
@@ -120,6 +122,11 @@
     const key = image_aspect && Object.hasOwn(singleAspects, image_aspect) ? image_aspect : "16:9";
     return singleAspects[key];
   });
+
+  // A photo nobody has described yet is at least called a photo: with no alt at
+  // all a screen reader reads its file name out.
+  const described = (image: ImageField) =>
+    withFallbackAlt(image, "Vineyard Custom Homes project photo");
 </script>
 
 {#snippet textCell(field: RichTextField, pad: string)}
@@ -141,7 +148,7 @@
     data-player-photo={video ? undefined : ""}
   >
     <PrismicImage
-      field={image}
+      field={described(image)}
       widths={cappedWidths(image)}
       sizes={p.sizes}
       {loading}
@@ -169,7 +176,7 @@
     {:else}
       <div class="{single} w-full overflow-hidden">
         <PrismicImage
-          field={slice.primary.image}
+          field={described(slice.primary.image)}
           widths={cappedWidths(slice.primary.image)}
           sizes="92vw"
           class="w-full h-full object-cover"
@@ -209,7 +216,7 @@
     {:else}
       <div class="{aspect.box} mt-9 md:mt-0 md:w-1/2 md:pr-4.5 relative overflow-hidden">
         <PrismicImage
-          field={slice.primary.image_one}
+          field={described(slice.primary.image_one)}
           widths={cappedWidths(slice.primary.image_one)}
           sizes="(min-width: 768px) 46vw, 92vw"
           loading="lazy"
@@ -236,7 +243,7 @@
     {:else}
       <div class="{aspect.box} mt-9 md:mt-0 md:w-1/2 md:pl-4.5 relative overflow-hidden">
         <PrismicImage
-          field={slice.primary.image_two}
+          field={described(slice.primary.image_two)}
           widths={cappedWidths(slice.primary.image_two)}
           sizes="(min-width: 768px) 46vw, 92vw"
           loading="lazy"

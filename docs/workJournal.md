@@ -605,3 +605,15 @@ Usage: recorded in the home base entry for this session (`journal/`, 2026-12-26)
 **#135 item 3**, the empty column beside a tall video, stays as it is by the operator's answer of 12-26.
 
 Usage: recorded in the home base entry for this session (`journal/`, 2026-12-26).
+
+## 2026-12-26 — Issue cleanup 4: the gallery's photos, slots and scan (#151, #152, #153, code half of #80)
+
+**The gallery's photos get sharper.** #152 named the two full-width tiles, which stretched an 828px file to 1325px at 1440. Review found the cropped ones as bad or worse: a 16:9 photo in a square or tall tile is drawn wider than the tile, so slot 4 could need 1413px and slot 9 did need 1414px, from an 828px file. Each tile now asks for what it draws, and stops asking for more past the grid's 1440px. Measured at 1440, every tile loads a file at least as wide as it draws. The cost is bigger files on a desktop, all lazy: slot 1 goes from 53 to 318 KB. In a pixel comparison of seven pages at 1280, 900 and 390, the gallery's photos are the only change, and phones have none.
+
+**Photo descriptions, the code half of #80.** A project tile's photo is `alt=""`, since the link already says the project's name. A photo inside a project page that nobody has described is called "Vineyard Custom Homes project photo", where a screen reader used to read out its file name. That is a stopgap: the real descriptions go in through one Prismic release, which the operator publishes.
+
+**The scan is wider.** Every WCAG 2.1 A and AA rule axe runs by default, where only two or three ran before, at 1280 and 390, on home, About, Contact, the gallery and a project page, plus the gallery's first two real projects. All ten live projects were scanned once by hand and passed.
+
+**The gallery's slots are tested (#151).** The list of ten is now a function a test can call, and a fixture swaps slots on a mounted grid, so neither a slot wired to the wrong field nor a layout that ignores a change gets through. **Slot seven takes only a project (#153)**, like the other nine.
+
+Usage: recorded in the home base entry for this session (`journal/`, 2026-12-26).
