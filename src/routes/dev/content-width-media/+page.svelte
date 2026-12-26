@@ -97,7 +97,7 @@
   <meta name="robots" content="noindex" />
 </svelte:head>
 
-<main class="pb-9">
+<div class="pb-9">
   {#each slices as slice (slice.id)}
     <section
       data-aspect={slice.primary.image_aspect}
@@ -116,4 +116,4 @@
       <ContentWidthMedia {slice} context={{ vimeo: playerShapes }} />
     </section>
   {/each}
-</main>
+</div>

@@ -45,7 +45,7 @@ async function open(page: Page) {
   await page.clock.install({ time: START });
   await page.clock.pauseAt(START + 1_000);
   await page.goto(ROUTE);
-  await expect(page.locator("main[data-hydrated]")).toHaveCount(1);
+  await expect(page.locator("div[data-hydrated]")).toHaveCount(1);
   await expect(page.getByText("Ninety Words")).toBeVisible();
   await expectCurrent(page, 1);
 }

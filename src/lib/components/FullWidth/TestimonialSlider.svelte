@@ -72,14 +72,21 @@
   const slideRight = (): void => {
     sliderIndex--;
     if (sliderIndex < 0) resetSliderToEnd();
-    console.log("Current slide index:", sliderIndex);
   };
 
   const slideLeft = (): void => {
     sliderIndex++;
     if (sliderIndex >= testimonialArray.length) resetSliderToStart();
-    console.log("Current slide index:", sliderIndex);
   };
+
+  // Which testimonial is showing, 1-based. The slider runs one past each end
+  // onto a copy before it resets, so -1 is the last one and length the first.
+  const shown = $derived.by(() => {
+    const count = tripledTestimonials.length / 3;
+    return count ? (((sliderIndex % count) + count) % count) + 1 : 0;
+  });
+
+  const onScreen = (i: number) => i === tripledTestimonials.length / 3 + sliderIndex;
 
   const handleSwipe = (e: SwipeCustomEvent): void => {
     if (e.detail.direction === "left") slideLeft();
@@ -107,6 +114,9 @@
     }))}
   >
     {#if tripledTestimonials.length > 0}
+      <p class="sr-only" aria-live="polite" data-slide-status>
+        Testimonial {shown} of {tripledTestimonials.length / 3}
+      </p>
       <div
         style="width: {tripledTestimonials.length * 100}%; transform:translateX({(-sliderIndex /
           tripledTestimonials.length -
@@ -116,18 +126,25 @@
 				{isSlideAnimated ? 'transition-transform duration-[2000ms]' : ''}"
       >
         {#each tripledTestimonials as testimonial, i (i)}
+          <!-- Only the slide on screen is exposed: the other two copies of each
+               quote, and the quotes to either side, are hidden and inert (#84). -->
           <div
+            data-client-slide
+            aria-hidden={!onScreen(i)}
+            inert={!onScreen(i)}
             style="width: {100 / tripledTestimonials.length}%;"
             class="h-full relative overflow-hidden bg-dark flex flex-col-reverse justify-end gap-12 lg:flex-row p-0"
           >
             <div
               class="w-full lg:h-full flex flex-col justify-center gap-6 lg:gap-12 px-8 pb-8 lg:p-12"
             >
-              <h3 class="text-light uppercase">{testimonial.title || "From Our Clients"}</h3>
+              <h2 class="type-h3 text-light uppercase">
+                {testimonial.title || "From Our Clients"}
+              </h2>
               <p class="text-white text-xs max-w-[520px]">{testimonial.testimonial}</p>
               <div class="flex gap-9 items-center">
                 <div class="flex flex-col">
-                  <h4 class="text-light">{testimonial.attribution}</h4>
+                  <p class="type-h4 text-light">{testimonial.attribution}</p>
                   <div class="label text-light">{testimonial.attribution_subheader}</div>
                 </div>
               </div>

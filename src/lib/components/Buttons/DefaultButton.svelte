@@ -27,7 +27,7 @@
   }
 
   const baseClasses =
-    "border-1 border-solid border-dark px-10 pt-[14px] pb-[14px] h-fit hover:bg-light hover:text-white active:bg-dark transition";
+    "border-1 border-solid border-dark px-10 pt-[14px] pb-[14px] h-fit hover:bg-light-strong hover:text-white active:bg-dark transition";
 </script>
 
 <div class:bump>

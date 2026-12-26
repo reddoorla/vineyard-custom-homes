@@ -156,9 +156,7 @@
     onfocusout={onFocusOut}
   >
     <div class="mb-12 text-center">
-      <h3 class="text-sm lg:text-base tracking-[0.2em] text-light font-light uppercase">
-        FROM OUR PARTNERS
-      </h3>
+      <h2 class="type-h3 text-light-strong">FROM OUR PARTNERS</h2>
     </div>
     {#if testimonialArray.length > 0}
       <div
@@ -187,10 +185,8 @@
 
               <!-- Attribution -->
               <div class="text-center">
-                <h4 class="text-xl lg:text-2xl text-light font-medium mb-2">
-                  {testimonial.attribution}
-                </h4>
-                <div class="text-sm lg:text-base tracking-[0.1em] text-light uppercase">
+                <p class="type-h4 text-light-strong mb-2">{testimonial.attribution}</p>
+                <div class="text-sm lg:text-base tracking-[0.1em] text-light-strong uppercase">
                   {testimonial.attribution_subheader}
                 </div>
               </div>

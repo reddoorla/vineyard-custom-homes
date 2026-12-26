@@ -13,6 +13,9 @@
   --color-white: #fff;
   --color-light: #7ba0c4;
   --color-light-display: #7196b9;
+  /* The brand's light blue is 2.74:1 on white; this shade of it is 4.64:1, for
+     text, form borders and hover grounds on white (the operator, 2026-12-26). */
+  --color-light-strong: #547899;
   --color-dark: #00263e;
 
   --transition-in-expo: cubic-bezier(0.95, 0.05, 0.795, 0.035);
@@ -112,7 +115,10 @@ button {
   cursor: pointer;
 }
 
-h1 {
+/* .type-h1 to .type-h4: a heading's look on an element that is not that
+   heading, so the outline can follow the content and not the type size. */
+h1,
+.type-h1 {
   font-family: "museo-sans", sans-serif;
   font-size: 36px;
   font-style: normal;
@@ -121,7 +127,8 @@ h1 {
   letter-spacing: 2.88px;
 }
 
-h2 {
+h2,
+.type-h2 {
   font-family: "museo-sans", sans-serif;
   font-size: 26px;
   font-style: normal;
@@ -130,7 +137,9 @@ h2 {
   letter-spacing: 6.5px;
 }
 
-h3 {
+h3,
+.type-h3 {
+  font-family: inherit; /* not h2's, when an h2 wears it */
   font-size: 17px;
   font-style: normal;
   font-weight: 400;
@@ -139,7 +148,9 @@ h3 {
   text-transform: uppercase;
 }
 
-h4 {
+h4,
+.type-h4 {
+  font-family: inherit;
   font-size: 22px;
   font-style: normal;
   font-weight: 300;
@@ -213,15 +224,18 @@ span {
 }
 
 @media only screen and (max-width: 786px) {
-  h1 {
+  h1,
+  .type-h1 {
     font-size: 24px;
   }
 
-  h2 {
+  h2,
+  .type-h2 {
     font-size: 19px;
   }
 
-  h3 {
+  h3,
+  .type-h3 {
     font-size: 15px;
   }
 

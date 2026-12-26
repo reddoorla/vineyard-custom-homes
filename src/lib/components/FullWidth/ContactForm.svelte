@@ -50,35 +50,41 @@
       class="hidden"
     />
 
-    <label class="sr-only" for="contact-name">Your full name</label>
-    <input
-      id="contact-name"
-      class="w-full border-[1px] rounded-[3px] text-dark border-light h-10 pl-4 pt-[2.5px]"
-      name="name"
-      placeholder="Your full name"
-      type="text"
-      autocomplete="name"
-      required
-    />
+    <div class="flex flex-col gap-2">
+      <label class="label text-dark" for="contact-name">Your full name (required)</label>
+      <input
+        id="contact-name"
+        class="w-full border-[1px] rounded-[3px] text-dark border-light-strong h-10 pl-4 pt-[2.5px]"
+        name="name"
+        placeholder="Your full name"
+        type="text"
+        autocomplete="name"
+        required
+      />
+    </div>
 
-    <label class="sr-only" for="contact-email">Email address</label>
-    <input
-      id="contact-email"
-      class="w-full border-[1px] rounded-[3px] text-dark border-light h-10 pl-4 pt-[2.5px]"
-      name="email"
-      placeholder="me@company.com"
-      type="email"
-      autocomplete="email"
-      required
-    />
+    <div class="flex flex-col gap-2">
+      <label class="label text-dark" for="contact-email">Email address (required)</label>
+      <input
+        id="contact-email"
+        class="w-full border-[1px] rounded-[3px] text-dark border-light-strong h-10 pl-4 pt-[2.5px]"
+        name="email"
+        placeholder="me@company.com"
+        type="email"
+        autocomplete="email"
+        required
+      />
+    </div>
 
-    <label class="sr-only" for="contact-message">Your message</label>
-    <textarea
-      id="contact-message"
-      class="border-[1px] rounded-[3px] text-dark border-light h-48 pl-4 pt-[2.5px]"
-      placeholder="Your message..."
-      name="message"
-      required></textarea>
+    <div class="flex flex-col gap-2">
+      <label class="label text-dark" for="contact-message">Your message (required)</label>
+      <textarea
+        id="contact-message"
+        class="w-full border-[1px] rounded-[3px] text-dark border-light-strong h-48 pl-4 pt-[2.5px]"
+        placeholder="Your message..."
+        name="message"
+        required></textarea>
+    </div>
 
     <!-- Optional Cloudflare Turnstile (dark until PUBLIC_TURNSTILE_SITE_KEY is
          set — the component gates itself). Mounted inside the form so the widget
