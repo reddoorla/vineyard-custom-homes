@@ -46,6 +46,9 @@ test("a normal visit loads no Prismic toolbar", async ({ page, context }) => {
   // Fire every timer the page set for the next minute, so a toolbar added a
   // while after hydration is seen too, without waiting for it (#104).
   await page.clock.runFor(60_000);
+  // The clock moves the page's timers, not the network: a timer that imports
+  // the toolbar's code first needs a moment of real time as well.
+  await page.waitForTimeout(1_000);
   expect(requests).toEqual([]);
   await expect(page.locator('script[src*="static.cdn.prismic.io"]')).toHaveCount(0);
   expect((await context.cookies()).filter((c) => c.name.startsWith("io.prismic"))).toEqual([]);

@@ -65,8 +65,9 @@ const netlifyEnv = (context: string) => ({
   BUILD_ID: "6123abc0000000000000000b",
   DEPLOY_ID: "6123abc0000000000000000a",
   REPOSITORY_URL: "https://github.com/example/example-site",
-  BRANCH: context === "production" ? "main" : "feature",
-  HEAD: context === "production" ? "main" : "feature",
+  // This site's branch deploy is `staging`.
+  BRANCH: { production: "main", "branch-deploy": "staging" }[context] ?? "feature",
+  HEAD: { production: "main", "branch-deploy": "staging" }[context] ?? "feature",
   COMMIT_REF: "0123456789abcdef0123456789abcdef01234567",
   CACHED_COMMIT_REF: "89abcdef0123456789abcdef0123456789abcdef",
   PULL_REQUEST: context === "deploy-preview" ? "true" : "false",
@@ -195,22 +196,26 @@ function envReads(source: string): { type: "public" | "private"; name: string }[
   return reads;
 }
 
-// A computed key on a namespace import (`env[name]`) names no variable the scan
-// above could look up.
+// Every use of a namespace import that the scan above cannot look up: anything
+// but `env.NAME`, `env["NAME"]` and a plain `const { NAME, OTHER: o } = env`.
+// So a computed key, a cast, `env!`, an alias, a spread, a rest or
+// `Object.entries(env)` all count, without a pattern for each.
 function computedEnvReads(source: string): string[] {
-  const namespaces = source.matchAll(
-    /import\s+\*\s+as\s+(\w+)\s+from\s+["']\$app\/env\/(?:public|private)["']/g,
-  );
-  return [...namespaces].flatMap(([, binding]) =>
-    [
-      ...source.matchAll(
+  const code = withoutComments(source);
+  const imports = /import\s+\*\s+as\s+(\w+)\s+from\s+["']\$app\/env\/(?:public|private)["'];?/g;
+  const body = code.replace(imports, "");
+  return [...code.matchAll(imports)].flatMap(([, binding]) => {
+    // `(?<![\w$.])`: `import.meta.env` and `myenv` are other things.
+    const uses = body
+      .replace(new RegExp(`\\{[\\s\\w,:]*\\}\\s*=\\s*${binding}\\b(?!\\s*[.?![(])`, "g"), "")
+      .matchAll(
         new RegExp(
-          `\\b${binding}\\s*(?:\\?\\.\\s*)?\\[(?!\\s*(["'\`])[A-Z][A-Z0-9_]*\\1\\s*\\])[^\\]]*\\]`,
+          `(?<![\\w$.])${binding}\\b(?!\\s*\\??\\.\\s*[A-Z])(?!\\s*(?:\\?\\.\\s*)?\\[\\s*(["'\`])[A-Z][A-Z0-9_]*\\1\\s*\\]).{0,20}`,
           "g",
         ),
-      ),
-    ].map(([read]) => read),
-  );
+      );
+    return [...uses].map(([use]) => use.trim());
+  });
 }
 
 // Comments out, so a JSDoc `import("…")` type is not read as code. Line
@@ -288,9 +293,24 @@ test.describe("environment variables (kit 3 exposes only what src/env.ts declare
     expect(offenders.map((f) => relative(repoRoot, f))).toEqual([]);
 
     const namespace = 'import * as env from "$app/env/private";\n';
-    expect(computedEnvReads(`${namespace}env[name];`)).toEqual(["env[name]"]);
+    expect(computedEnvReads(`${namespace}env[name];`)).toEqual(["env[name];"]);
     expect(computedEnvReads(`${namespace}env?.[\`A_${"${x}"}\`];`)).toHaveLength(1);
-    expect(computedEnvReads(`${namespace}env["NAME"]; other[name];`)).toEqual([]);
+    for (const missed of [
+      "(env as Record<string, string>)[KEY];",
+      'const { ["NAME"]: leak } = env;',
+      "const { NAME, ...rest } = env;",
+      "const alias = env;",
+      "env!.NAME;",
+      "Object.entries(env);",
+    ])
+      expect(computedEnvReads(namespace + missed), missed).toHaveLength(1);
+    expect(
+      computedEnvReads(
+        `${namespace}env["NAME"]; other[name]; env?.NAME; const { A, B: b } = env;
+        import.meta.env[name]; // env[name]
+        `.replace("// env", "\n// env"),
+      ),
+    ).toEqual([]);
     const computed = files.flatMap((file) =>
       computedEnvReads(readFileSync(file, "utf8")).map((r) => `${relative(repoRoot, file)}: ${r}`),
     );
@@ -330,7 +350,7 @@ test.describe("routing on kit 3", () => {
     expect(preview["~standard"].validate("about").issues).toHaveLength(1);
   });
 
-  test("ends a Prismic preview through the local PrismicPreview, with kit 3's goto options", () => {
+  test("ends a Prismic preview through the local PrismicPreview", () => {
     // @prismicio/svelte 2.x passes { invalidateAll, noScroll }, which kit 3
     // rejects in dev (goto_options_removed) and ignores in production
     // (the page jumps to the top). reddoor-starter#188.

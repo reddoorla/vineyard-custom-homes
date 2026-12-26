@@ -560,10 +560,12 @@ Usage: recorded in the home base entry for this session (`journal/`, 2026-12-24,
 
 The first of four PRs that take this site's open issues to zero (reddoorla/reddoor-workspace `briefs/2026-12-26-issue-cleanup/pkg-site-vineyard-custom-homes.md`). It goes first because the later three lean on these tests. #103 was written against `main`, conflicted there, and could never merge, since main-gate takes only `staging`; its branch is merged here whole, so #103 shows as merged once `staging` is promoted.
 
-**A broken SvelteKit config now names itself in about 5 seconds (#97).** The gate that checks the config ran under the shared Playwright config, which starts a dev server first. A broken config stopped that server from starting, so CI waited 120 s and printed no cause, in exactly the case the gate exists for. It now runs first, alone, with no server and no browser, as `tests/kit-config.test.ts`. The `.test.ts` name is what keeps the shared config from running it twice. It also reads the forms its scan used to miss: a read split over two lines, `?.["NAME"]`, a computed key, and a dynamic import.
+**A broken SvelteKit config now names itself in about 5 seconds (#97).** The gate that checks the config ran under the shared Playwright config, which starts a dev server first. A broken config stopped that server from starting, so `pnpm test:smoke` waited 120 s and printed no cause, in exactly the case the gate exists for. It now runs first, alone, with no server and no browser, as `tests/kit-config.test.ts`. The `.test.ts` name is what keeps the shared config from running it twice. It also reads the forms its scan used to miss: a read split over two lines, `?.["NAME"]`, a computed key, and a dynamic import.
 
 **The toolbar test could not see a late toolbar (#104).** It looked once, after load. The page's clock is now faked before the visit and run on 60 s after hydration, so a script added by a timer is seen without a real minute of waiting.
 
 **The overflow test's idea of "clipped" was wrong twice (#113, #114).** It walked DOM ancestors, but `overflow: hidden` does not clip an absolute or fixed child whose containing block sits outside the box; and it compared border boxes, where the clip edge is the padding box. Five small control pages now pin what counts as cut.
+
+**Review.** Round 1 was minors only. Its best find: the scan for unreadable uses of the variables was a list of bad patterns, and `(env as Record<string, string>)[KEY]` was not on it. It is now a list of the three readable forms, and everything else fails.
 
 Usage: recorded in the home base entry for this session (`journal/`, 2026-12-26).
