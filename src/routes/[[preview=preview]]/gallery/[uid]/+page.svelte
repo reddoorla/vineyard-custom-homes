@@ -5,6 +5,7 @@
   import ContentWidthMediaSlice from "$lib/slices/ContentWidthMedia/index.svelte";
   import ProjectImage from "$lib/components/ProjectImage.svelte";
   import ExtendedTeam, { credits } from "$lib/components/ExtendedTeam.svelte";
+  import { vimeoIdOr } from "$lib/hero";
   import ScreenWidthMedia from "$lib/components/ScreenWidth/ScreenWidthMedia.svelte";
 
   const components = {
@@ -23,7 +24,7 @@
 {#key data}
   <ScreenWidthMedia
     class="brightness-80 bg-dark"
-    vimeoId={content.hero_vimeo_id || ""}
+    vimeoId={vimeoIdOr(content.hero_vimeo_id, "")}
     field={content.hero_image}
     darken
     percentHeight={66}

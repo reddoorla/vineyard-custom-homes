@@ -1,5 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
 
+// Background videos mount only without reduced motion, which the shared config
+// emulates everywhere; background-video.spec.ts tests the reduced case.
+test.use({ contextOptions: { reducedMotion: "no-preference" } });
+
 // ContentWidthMedia two col's "text one" / "text two" (2026-11-18): a filled
 // text field replaces that column's image and video with the text, so a
 // written context can sit beside a video. Empty or absent, the column is

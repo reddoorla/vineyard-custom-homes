@@ -1,5 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
 
+// Background videos mount only without reduced motion, which the shared config
+// emulates everywhere; background-video.spec.ts tests the reduced case.
+test.use({ contextOptions: { reducedMotion: "no-preference" } });
+
 // The gallery, home and About heroes take their still and their video from Prismic
 // (Tim, 2026-11-20 10:08am PT, Discord #vineyard-website: "I just want a
 // different placeholder image"). An empty field keeps today's bundled still
@@ -47,7 +51,7 @@ test("About with no About document keeps its built-in hero", async ({ page }) =>
   const img = await still(page, 0);
   expect(img.src).not.toContain("images.prismic.io");
   expect(img.src).not.toBe("");
-  expect(img.alt).toBe("background image");
+  expect(img.alt).toBe("");
   expect(await video(page, 0)).toBe("/video/1082670713");
 });
 
@@ -69,17 +73,17 @@ for (const [which, index, builtIn, filledId, filledAlt] of cases) {
       const img = await still(page, index);
       expect(img.src).not.toContain("images.prismic.io");
       expect(img.src).not.toBe("");
-      expect(img.alt).toBe("background image");
+      expect(img.alt).toBe("");
       expect(await video(page, index)).toBe(`/video/${builtIn}`);
     });
 
-    test("a still with no alt text gets the fallback alt, and keeps today's video", async ({
+    test("a still with no alt text is marked decorative, and keeps today's video", async ({
       page,
     }) => {
       await open(page, which, "no-alt");
       const img = await still(page, index);
       expect(img.src.startsWith(prismicHost)).toBe(true);
-      expect(img.alt).toBe("background image");
+      expect(img.alt).toBe("");
       expect(await video(page, index)).toBe(`/video/${builtIn}`);
     });
 
