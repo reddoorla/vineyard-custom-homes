@@ -2,28 +2,30 @@ import { test, expect, type Page } from "@playwright/test";
 
 // The muted background loops: decoration that can be stopped (#83, #90). Vimeo
 // is a stub that speaks its postMessage protocol: it ignores everything until
-// it says `ready`, starts itself then, and shows its state in its <body>.
+// it says `ready`, starts itself then, and shows its state in its <body>. With
+// `held` it says so only when the test calls `becomeReady()` in its frame.
 
-const stub = (readyAfter: number) => `<!doctype html><body data-state="loading"><script>
+const stub = (held: boolean) => `<!doctype html><body data-state="loading"><script>
   let ready = false;
   addEventListener("message", (e) => {
     if (ready && (e.data.method === "pause" || e.data.method === "play"))
       document.body.dataset.state = e.data.method === "pause" ? "paused" : "playing";
   });
-  setTimeout(() => {
+  window.becomeReady = () => {
     ready = true;
     document.body.dataset.state = "playing";
     parent.postMessage(JSON.stringify({ event: "ready" }), "*");
-  }, ${readyAfter});
+  };
+  if (!${held}) window.becomeReady();
 </script>`;
 
 const FRAME = 'iframe[src*="player.vimeo.com"]';
 
-async function open(page: Page, path: string, readyAfter = 0) {
+async function open(page: Page, path: string, held = false) {
   const requests: string[] = [];
   await page.route("https://player.vimeo.com/**", (route) => {
     requests.push(route.request().url());
-    return route.fulfill({ contentType: "text/html", body: stub(readyAfter) });
+    return route.fulfill({ contentType: "text/html", body: stub(held) });
   });
   // No test here looks at a photo, and the dev server encodes each on request,
   // for seconds at a time.
@@ -58,9 +60,12 @@ test.describe("with motion", () => {
   });
 
   test("a pause pressed before the player is ready still holds", async ({ page }) => {
-    await open(page, "/dev/heroes?page=gallery&case=empty", 1_500);
+    await open(page, "/dev/heroes?page=gallery&case=empty", true);
     await page.locator("[data-video-toggle]").click();
     await expect(state(page, 0)).toHaveAttribute("data-state", "loading");
+    await state(page, 0).evaluate(() =>
+      (window as unknown as { becomeReady: () => void }).becomeReady(),
+    );
     await expect(state(page, 0)).toHaveAttribute("data-state", "paused");
     // And it was the last word, not a moment on the way.
     await page.waitForTimeout(300);
@@ -103,6 +108,12 @@ test.describe("with motion", () => {
     await button.click();
     await expect(state(page, 0)).toHaveAttribute("data-state", "paused");
     await expect(page).toHaveURL(/\/dev\/gallery-grid$/);
+    // The button is clear of the project's name, whatever its length.
+    const name = (await tile.getByRole("heading").boundingBox())!;
+    const box = (await button.boundingBox())!;
+    expect(box.y + box.height).toBeLessThan(name.y);
+    // And nothing around the link cuts off its focus ring.
+    await expect(tile).toHaveCSS("overflow", "visible");
     await tile.locator("a").focus();
     await page.keyboard.press("Tab");
     await expect(button).toBeFocused();

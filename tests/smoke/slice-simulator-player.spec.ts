@@ -159,11 +159,20 @@ test("when Vimeo refuses, the simulator's player falls back to 16:9", async ({ p
 });
 
 test("typing an id asks Vimeo once, for the finished id", async ({ page, baseURL }) => {
-  const { oembed, post, box } = await openSimulator(page, baseURL, 200);
-  for (let i = 1; i <= VERTICAL.length; i++) {
-    await post([playerSlice("16:9", VERTICAL.slice(0, i))]);
-    await page.waitForTimeout(120);
-  }
+  const { oembed, box } = await openSimulator(page, baseURL, 200);
+  // Typed inside the page: a round trip per key could outlast the 300ms wait.
+  await page.evaluate(
+    async (keys) => {
+      const w = window as unknown as { setSlices: (slices: unknown[]) => Promise<unknown> };
+      const sent = [];
+      for (const slices of keys) {
+        sent.push(w.setSlices(slices));
+        await new Promise((next) => setTimeout(next, 40));
+      }
+      await Promise.all(sent);
+    },
+    [...VERTICAL].map((_, i) => [playerSlice("16:9", VERTICAL.slice(0, i + 1))]),
+  );
   await expect
     .poll(ratioOff(box, 1080 / 1920), { message: "the finished id's shape arrived" })
     .toBeLessThan(0.01);

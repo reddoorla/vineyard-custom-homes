@@ -11,6 +11,7 @@ for (const [typed, expected] of [
   [ID, ID],
   [` ${ID} `, ID],
   [`${ID}/ab12cd34ef`, `${ID}/ab12cd34ef`],
+  [`${ID}?h=ab12cd34ef`, `${ID}/ab12cd34ef`],
   [`https://vimeo.com/${ID}`, ID],
   [`https://www.vimeo.com/${ID}?share=copy`, ID],
   [`vimeo.com/${ID}`, ID],

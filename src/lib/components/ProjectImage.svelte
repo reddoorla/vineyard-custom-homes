@@ -25,9 +25,11 @@
 </script>
 
 {#if project}
-  <!-- The pause button sits beside the link, not in it: a button inside a link
+  <!-- The link clips, not this box, which would cut off the link's focus ring;
+       min-h-0 lets it shrink in a gallery column, as clipping did.
+       The pause button sits beside the link, not in it: a button inside a link
        is invalid, and pressing it would open the project. -->
-  <div class="{passedClasses} w-full relative overflow-hidden" data-project-tile>
+  <div class="{passedClasses} w-full min-h-0 relative" data-project-tile>
     <a
       class="absolute inset-0 overflow-hidden transition-opacity duration-500 hover:opacity-95 active:brightness-50"
       href={"/gallery/" + project.uid}
@@ -65,6 +67,7 @@
         {project.data.preview_title || project.data.title}
       </h3>
     </a>
-    <BackgroundVideoToggle {video} />
+    <!-- At the top: the project's name runs along the bottom. -->
+    <BackgroundVideoToggle {video} class="top-4 right-4" />
   </div>
 {/if}
