@@ -36,12 +36,16 @@ function abortImages(page: Page) {
 test("a normal visit loads no Prismic toolbar", async ({ page, context }) => {
   const requests = watchToolbar(page);
   await abortImages(page);
+  await page.clock.install();
   // Hydrated means the layout's client code, which mounts PrismicPreview for a
   // preview session, has run. Waiting for network idle instead waits on dev
   // image encoding and analytics, and "load" waits on every image, none of
   // which has anything to do with the toolbar.
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.locator("html[data-hydrated]").waitFor({ state: "attached" });
+  // Fire every timer the page set for the next minute, so a toolbar added a
+  // while after hydration is seen too, without waiting for it (#104).
+  await page.clock.runFor(60_000);
   expect(requests).toEqual([]);
   await expect(page.locator('script[src*="static.cdn.prismic.io"]')).toHaveCount(0);
   expect((await context.cookies()).filter((c) => c.name.startsWith("io.prismic"))).toEqual([]);
