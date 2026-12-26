@@ -605,3 +605,15 @@ Usage: recorded in the home base entry for this session (`journal/`, 2026-12-26)
 **#135 item 3**, the empty column beside a tall video, stays as it is by the operator's answer of 12-26.
 
 Usage: recorded in the home base entry for this session (`journal/`, 2026-12-26).
+
+## 2026-12-26 — Issue cleanup 4: the gallery's photos, slots and scan (#151, #152, #153, code half of #80)
+
+**Two gallery photos get sharper.** The full-width tiles, slots 1 and 8, asked for a photo half their width, so a 1440px screen stretched an 828px file to 1325px. They now ask for the full width. In a pixel comparison of seven pages at 1280, 900 and 390, those two tiles are the only change.
+
+**Photo descriptions, the code half of #80.** A project tile's photo is `alt=""`, since the link already says the project's name. A photo inside a project page that nobody has described is called "Vineyard Custom Homes project photo", where a screen reader used to read out its file name. That is a stopgap: the real descriptions go in through one Prismic release, which the operator publishes.
+
+**The scan is wider.** Every WCAG 2.1 A and AA rule axe has, where only two or three ran before, at 1280 and 390, on home, About, Contact, the gallery and a project page, plus the gallery's first two real projects. All ten live projects were scanned once by hand and passed.
+
+**The gallery's slots are tested end to end (#151).** The list of ten is now a function a test can call, and a fixture swaps slots on a mounted grid, so neither a slot wired to the wrong field nor a layout that ignores a change gets through. **Slot seven takes only a project (#153)**, like the other nine.
+
+Usage: recorded in the home base entry for this session (`journal/`, 2026-12-26).
