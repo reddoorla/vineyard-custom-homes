@@ -33,6 +33,6 @@
   ];
 </script>
 
-<main class="py-16" data-hydrated={hydrated || undefined}>
+<div class="py-16" data-hydrated={hydrated || undefined}>
   <ContractorTestimonialSlider {testimonials} />
-</main>
+</div>

@@ -38,7 +38,7 @@ for (const width of [1280, 390]) {
   test(`the home page passes image-alt and color-contrast at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/", { waitUntil: "load" });
-    await expect(page.locator("section.overflow-hidden h3").first()).toBeAttached({
+    await expect(page.locator("section.overflow-hidden h2").first()).toBeAttached({
       timeout: 30_000,
     });
     const checkShortText = {
@@ -57,7 +57,7 @@ for (const width of [1280, 390]) {
       .filter((n) => n.any.some((c) => c.data?.messageKey === "shortTextContent"));
     expect(skippedShortText.map((n) => n.target.join(" "))).toEqual([]);
     const contentAlts = await page
-      .locator('a[aria-label="vch instagram photo"] img, section.overflow-hidden img')
+      .locator('section:last-of-type a[href*="instagram.com"] img, section.overflow-hidden img')
       .evaluateAll((imgs) => imgs.map((img) => img.getAttribute("alt")?.trim() ?? ""));
     expect(contentAlts.length).toBeGreaterThan(0);
     expect(contentAlts.filter((alt) => alt === "")).toEqual([]);

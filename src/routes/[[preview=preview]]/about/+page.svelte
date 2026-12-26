@@ -53,8 +53,8 @@
       <div class="h-0 w-3 border-light border-b-[1px] -translate-x-[0.5px]"></div>
     </div>
     <h1 class="text-dark uppercase text-center max-w-[900px] mt-16">
-      <span class="text-light">Our Mission</span> is to care for each building process as if it were our
-      own
+      <span class="text-light-strong">Our Mission</span> is to care for each building process as if it
+      were our own
     </h1>
 
     <p class="text-center max-w-screen-sm text-dark mt-16">
@@ -82,10 +82,10 @@
     </div>
     <div class="w-full flex flex-col lg:flex-row mt-16">
       <div class="w-full lg:w-1/2 lg:pr-8 flex flex-col gap-8">
-        <Img src={josiah} class="w-full aspect-[4/3] object-cover" />
+        <Img src={josiah} alt="Josiah Fredriksen" class="w-full aspect-[4/3] object-cover" />
         <div>
-          <h4 class="text-dark">Josiah Fredriksen</h4>
-          <h3 class="text-light">CO-OWNER</h3>
+          <h3 class="type-h4 text-dark">Josiah Fredriksen</h3>
+          <p class="type-h3 text-light-strong">CO-OWNER</p>
         </div>
         <div>
           Josiah Fredriksen started his construction career at a very young age working with his
@@ -100,10 +100,10 @@
         </div>
       </div>
       <div class="w-full lg:w-1/2 lg:pl-8 flex flex-col gap-8 mt-12 md:mt-0">
-        <Img src={brad} class="w-full aspect-[4/3] object-cover" />
+        <Img src={brad} alt="Brad Bentley" class="w-full aspect-[4/3] object-cover" />
         <div>
-          <h4 class="text-dark">Brad Bentley</h4>
-          <h3 class="text-light">CO-OWNER</h3>
+          <h3 class="type-h4 text-dark">Brad Bentley</h3>
+          <p class="type-h3 text-light-strong">CO-OWNER</p>
         </div>
         <div>
           Building is in his blood. As a third-generation builder, he grew up watching his father
@@ -143,7 +143,7 @@
     >
       <div class="w-[280px] flex flex-col gap-8">
         <img src={clipboard} class="h-12" alt="clipboard" />
-        <h3 class="text-light uppercase">From Day One</h3>
+        <h3 class="text-light-strong uppercase">From Day One</h3>
         <div>
           We’ll help you find the right lot or provide expert pre-construction insight and budgeting
           if you already own one: setting your project up for success from day one.
@@ -151,7 +151,7 @@
       </div>
       <div class="w-[280px] flex flex-col gap-8">
         <img src={key} class="h-12" alt="key" />
-        <h3 class="text-light uppercase">The Right Team</h3>
+        <h3 class="text-light-strong uppercase">The Right Team</h3>
         <div>
           We connect you with trusted architects, designers, and engineers who match your style,
           needs, and budget: bringing the right people to the table from the start.
@@ -163,7 +163,7 @@
     >
       <div class="w-[280px] flex flex-col gap-8">
         <img src={house} class="h-12" alt="house" />
-        <h3 class="text-light uppercase">Builder-Led</h3>
+        <h3 class="text-light-strong uppercase">Builder-Led</h3>
         <div>
           Your builder is hands-on and involved in every key decision, ensuring quality with clear
           transparent communication throughout the process.
@@ -171,7 +171,7 @@
       </div>
       <div class="w-[280px] flex flex-col gap-8">
         <img src={pencil} class="h-12" alt="pencil" />
-        <h3 class="text-light uppercase">Stay in the Loop</h3>
+        <h3 class="text-light-strong uppercase">Stay in the Loop</h3>
         <div>
           With weekly meetings and regular updates, you’re never left guessing. We keep you informed
           and confident from groundbreaking to move-in.

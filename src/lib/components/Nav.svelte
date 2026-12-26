@@ -4,7 +4,7 @@
 
   import ContentWidth from "./ContentWidth/ContentWidth.svelte";
   import { beforeNavigate } from "$app/navigation";
-  import { Menu } from "@lucide/svelte";
+  import { Menu, X } from "@lucide/svelte";
 
   let showMenu = $state(false);
   let triggerButton: HTMLButtonElement | undefined = $state();
@@ -36,7 +36,7 @@
       const first = items[0];
       const last = items[items.length - 1];
 
-      if (event.shiftKey && document.activeElement === first) {
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === node)) {
         event.preventDefault();
         last.focus();
       } else if (!event.shiftKey && document.activeElement === last) {
@@ -57,6 +57,10 @@
 {#if showMenu}
   <div
     id="mobile-menu"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Menu"
+    tabindex="-1"
     class="fixed top-0 left-0 w-screen h-screen bg-dark flex flex-col items-center justify-center gap-9 z-30 text-white"
     transition:fade
     use:trapFocus
@@ -74,7 +78,7 @@
         </a>
 
         <button onclick={closeMenu} aria-label="close menu" class="z-40 pr-2">
-          <Menu
+          <X
             class="size-[2em] text-white hover:text-light active:transition-none active:text-dark transition-colors duration-500"
             strokeWidth={2}
           />

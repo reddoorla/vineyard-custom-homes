@@ -54,7 +54,7 @@
   };
 </script>
 
-<main>
+<div>
   {#each Object.entries(cases) as [key, slots] (key)}
     <section class="py-16" data-case={key}>
       <ContentWidth class="flex flex-col gap-9">
@@ -62,4 +62,4 @@
       </ContentWidth>
     </section>
   {/each}
-</main>
+</div>

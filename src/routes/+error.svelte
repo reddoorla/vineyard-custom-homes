@@ -16,7 +16,7 @@
 <section
   class="text-dark flex min-h-[60vh] flex-col items-center justify-center gap-4 px-6 py-32 text-center"
 >
-  <h2>Error {page.status}</h2>
+  <p class="type-h2">Error {page.status}</p>
   <h1>{headline}</h1>
   <p class="max-w-150">{message}</p>
   <a href="/" class="underline">Back to home</a>

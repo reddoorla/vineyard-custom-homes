@@ -569,3 +569,21 @@ The first of four PRs that take this site's open issues to zero (reddoorla/reddo
 **Review.** Round 1 was minors only. Its best find: the scan for unreadable uses of the variables was a list of bad patterns, and `(env as Record<string, string>)[KEY]` was not on it. It is now a list of the three readable forms, and everything else fails.
 
 Usage: recorded in the home base entry for this session (`journal/`, 2026-12-26).
+
+## 2026-12-26 — Issue cleanup 2: page structure and the readable blue (#79, #81, #84 to #87, #89, #139 to #141, and the code half of #78)
+
+What a page is to someone who cannot see it, or can only just. The visible choices are the operator's of 12-26 (reddoorla/reddoor-workspace `decisions/2026-12-26-1721-vineyard-five-accessibility-changes.md` and `…-small-colour-shifts-and-nine-accepts.md`).
+
+**What a visitor sees.** Light blue words on white are now `#547899`, 4.64:1, where `#7ba0c4` was 2.74:1; so are the contact form's borders and the hover on buttons and the Instagram icon. Lines, arrows, rules and everything on dark keep the brand blue. The contact form has labels above its boxes, each saying "required". The "switch to portrait" screen can be closed, by its button or Escape, and stays closed on that device. The phone menu's close button is an X.
+
+**What a screen reader meets.** Nav and footer are outside `main`, with a skip link first. Each page has one h1 and skips no level: the testimonial quotes on `/gallery` and the project pages are `blockquote`s, and `/gallery`, whose only h1 was a quote, has a hidden "Our Work". The client slider exposes one quote where it exposed three copies of all of them, and says "Testimonial 2 of 5" as it moves. Credits are paragraphs, with a hidden comma between name and trade.
+
+**A project with no testimonial loses 164px of nothing.** The empty quote used to hold its margins; three live projects have none, equestrian-dream among them. #140 also suggests Figma's 115px between credits and quote, where the page has 164px. Nobody has asked for that change, so it stays.
+
+**Defect caught by comparing pixels.** The type styles were on bare `h1` to `h4`, so moving a heading's level needed classes (`.type-h1` to `.type-h4`). `.type-h3` first said nothing about the font, and an `h2` wearing it took `h2`'s Museo where the old `h3` inherited Proxima. All 175 tests passed; the before and after diff of seven pages at three widths showed it, and a test now holds it. After the fix, home, gallery and 404 are pixel-identical to `staging` at all three widths.
+
+**Review.** Round 1 was minors only. The best find: clicking past the slider's end six times inside two seconds ran off its copies, blank before and now with nothing exposed at all. It keeps one reset timer now, where each click used to leave its own. Left for the operator, if it ever matters: an editor's italic words are `#7196b9` on white, 3.10:1, by his own choice of 11-18; no live page has any.
+
+**A correction to the entry before this one.** It says #103 will show as merged once `staging` is promoted. The landing script squashed #187, so it will not; #103 can be closed as superseded then.
+
+Usage: recorded in the home base entry for this session (`journal/`, 2026-12-26).

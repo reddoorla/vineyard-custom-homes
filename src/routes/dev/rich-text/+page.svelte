@@ -35,6 +35,6 @@
   <meta name="robots" content="noindex" />
 </svelte:head>
 
-<main data-rich-text-fixture>
+<div data-rich-text-fixture>
   <RichText {slice} />
-</main>
+</div>

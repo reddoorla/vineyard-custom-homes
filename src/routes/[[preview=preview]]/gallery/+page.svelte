@@ -57,8 +57,13 @@
 
 <section class="py-32">
   <ContentWidth>
-    <h1 class="text-dark uppercase text-center max-w-[900px]">{content.testimonial}</h1>
-    <h3 class="text-dark mt-16">{content.testimonial_attribution}</h3>
+    <h1 class="sr-only">Our Work</h1>
+    <figure class="flex flex-col items-center">
+      <blockquote class="type-h1 text-dark uppercase text-center max-w-[900px]">
+        {content.testimonial}
+      </blockquote>
+      <figcaption class="type-h3 text-dark mt-16">{content.testimonial_attribution}</figcaption>
+    </figure>
     <div class="flex flex-col items-center justify-center mt-16">
       <div class="h-0 w-3 border-light border-b-[1px] -translate-x-[0.5px]"></div>
       <div class="h-20 w-0 border-r-1 -translate-x-[0.5px] border-light"></div>
@@ -74,6 +79,7 @@
 </section>
 <section class="pb-32">
   <ContentWidth class="flex flex-col gap-9">
+    <h2 class="sr-only">Projects</h2>
     <GalleryGrid {slots} />
   </ContentWidth>
 </section>
