@@ -399,7 +399,7 @@ interface GalleryDocumentData {
 	 * - **Tab**: Main
 	 * - **Documentation**: https://prismic.io/docs/fields/content-relationship
 	 */
-	project_seven: prismic.ContentRelationshipField;
+	project_seven: prismic.ContentRelationshipField<"project">;
 	
 	/**
 	 * project eight field in *gallery*

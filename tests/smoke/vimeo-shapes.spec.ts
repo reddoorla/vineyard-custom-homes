@@ -74,6 +74,24 @@ test("a shape comes back for each video oEmbed answers, and a miss is left out w
   expect(warned.join("\n")).toMatch(/Vimeo 4 \(timed out\)/);
 });
 
+test("a lookup its caller aborts is no miss and logs nothing; the 8 s timeout still warns", async () => {
+  const warn = console.warn;
+  const warned: string[] = [];
+  console.warn = (msg: string) => warned.push(msg);
+  const player = [slice("default", { vimeo_id: "12345", show_as_player: true })];
+  try {
+    const abort = new AbortController();
+    abort.abort();
+    expect(await vimeoShapes(player, () => Promise.reject(abort.signal.reason))).toEqual({});
+    expect(warned).toEqual([]);
+    const timeout = new DOMException("The operation timed out.", "TimeoutError");
+    expect(await vimeoShapes(player, () => Promise.reject(timeout))).toEqual({});
+    expect(warned).toHaveLength(1);
+  } finally {
+    console.warn = warn;
+  }
+});
+
 test("no player on a page means no oEmbed request at all", async () => {
   let calls = 0;
   const fetch = (async () => {

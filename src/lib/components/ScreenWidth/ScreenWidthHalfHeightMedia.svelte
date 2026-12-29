@@ -1,5 +1,7 @@
 <script lang="ts">
-  import VimeoGate from "$lib/components/VimeoGate.svelte";
+  import BackgroundVideo from "$lib/components/BackgroundVideo.svelte";
+  import BackgroundVideoToggle from "$lib/components/BackgroundVideoToggle.svelte";
+  import { BackgroundVideo as Video } from "$lib/backgroundVideo.svelte";
   import placeholder from "../../assets/images/background_placeholder.svg";
 
   import { PrismicImage } from "@prismicio/svelte";
@@ -9,7 +11,7 @@
   let {
     src = placeholder,
     field = null,
-    altText = "background image",
+    altText = "",
     placeholderSide = "right",
     vimeoId = "",
     darken = false,
@@ -18,6 +20,7 @@
     children = undefined,
   } = $props();
 
+  const video = new Video();
   let viewportHeight: number = $state(1024);
   let viewportWidth: number = $state(768);
 </script>
@@ -50,6 +53,7 @@
     {#if field}
       <PrismicImage
         {field}
+        fallbackAlt=""
         widths={cappedWidths(field)}
         sizes="100vw"
         fetchpriority="high"
@@ -58,19 +62,13 @@
       />
     {/if}
 
-    {#if vimeoId}
-      <VimeoGate>
-        <iframe
-          title="background video"
-          src={`https://player.vimeo.com/video/${vimeoId}?background=1&muted=1&loop=1&autoplay=1&dnt=1`}
-          class="aspect-video absolute {viewportHeight * 16 > viewportWidth * 9
-            ? 'h-screen min-w-full'
-            : 'w-screen min-h-full'} contrast-[1.15] -z-10"
-          frameborder="0"
-          allowfullscreen
-        ></iframe>
-      </VimeoGate>
-    {/if}
+    <BackgroundVideo
+      {video}
+      {vimeoId}
+      class="aspect-video absolute {viewportHeight * 16 > viewportWidth * 9
+        ? 'h-screen min-w-full'
+        : 'w-screen min-h-full'} contrast-[1.15] -z-10"
+    />
 
     {#if darken}
       <div
@@ -80,6 +78,7 @@
   </div>
 
   {@render children?.()}
+  <BackgroundVideoToggle {video} />
 </section>
 
 <style>

@@ -33,39 +33,73 @@ async function gotoLoaded(page: Page, path: string) {
   // An unpublished page would otherwise measure the error page and pass.
   expect(res?.ok(), `${path} answered ${res?.status()}`).toBe(true);
   await page.evaluate(() => document.fonts.ready);
-  // A proxy for hydration, not a signal (#114): the network quiet for 500ms
-  // means the JS that hydrates the page has arrived, and it runs onMount as it
-  // does. The settle loop below cannot tell a placeholder from hydrated slides.
-  await page.waitForLoadState("networkidle");
+  // The root layout sets this in its onMount, which runs after every child's, so
+  // the sliders have their slides. The settle loop below cannot tell a
+  // server-sent placeholder from hydrated slides: both hold still.
+  await page.locator("html[data-hydrated]").waitFor({ state: "attached" });
 }
 
 function measure(page: Page) {
   return page.evaluate(() => {
     const vw = document.documentElement.clientWidth;
     const cut: string[] = [];
+    // True when the box holds even its fixed descendants.
+    const holdsFixed = (cs: CSSStyleDeclaration) =>
+      [cs.transform, cs.translate, cs.rotate, cs.scale, cs.perspective, cs.filter].some(
+        (v) => v && v !== "none",
+      ) ||
+      cs.backdropFilter !== "none" ||
+      /paint|layout|strict|content/.test(cs.contain) ||
+      /transform|translate|rotate|scale|perspective|filter/.test(cs.willChange);
+    // The boxes that clip an element's own text, innermost first, each with the
+    // axes it clips and its padding box, which is where CSS clips. An overflow
+    // box clips only what its containing blocks lead to it: a fixed element
+    // escapes every ancestor that does not hold fixed boxes, and an absolute one
+    // escapes each static ancestor below its containing block (#113).
+    const clippers = (el: Element) => {
+      const found: {
+        x: boolean;
+        y: boolean;
+        box: Record<"left" | "right" | "top" | "bottom", number>;
+      }[] = [];
+      let position = "static";
+      for (let a: Element | null = el; a && a !== document.documentElement; a = a.parentElement) {
+        const cs = getComputedStyle(a);
+        if (cs.display === "contents") continue;
+        if (a !== el) {
+          if (position === "fixed" && !holdsFixed(cs)) continue;
+          if (position === "absolute" && cs.position === "static" && !holdsFixed(cs)) continue;
+        }
+        position = cs.position;
+        const [x, y] = [cs.overflowX !== "visible", cs.overflowY !== "visible"];
+        if (!x && !y) continue;
+        const b = a.getBoundingClientRect();
+        found.push({
+          x,
+          y,
+          box: {
+            left: b.left + parseFloat(cs.borderLeftWidth),
+            right: b.right - parseFloat(cs.borderRightWidth),
+            top: b.top + parseFloat(cs.borderTopWidth),
+            bottom: b.bottom - parseFloat(cs.borderBottomWidth),
+          },
+        });
+      }
+      return found;
+    };
     // True when the text's element or an ancestor clips it away entirely on an axis it clips:
     // the sr-only pattern (1px, overflow hidden) or a collapsed panel. An
     // ancestor that clips only x while 0px tall still paints the text, so the
     // axes are checked separately; display: contents boxes have no rect.
-    const clippedAway = (el: Element) => {
-      for (let a: Element | null = el; a && a !== document.body; a = a.parentElement) {
-        const cs = getComputedStyle(a);
-        if (cs.display === "contents") continue;
-        const b = a.getBoundingClientRect();
-        if (cs.overflowX !== "visible" && b.width <= 1) return true;
-        if (cs.overflowY !== "visible" && b.height <= 1) return true;
-      }
-      return false;
-    };
-    // True when the ancestors that clip x leave none of the rect. Border boxes,
-    // and DOM ancestors rather than containing blocks (#113).
+    const clippedAway = (el: Element) =>
+      clippers(el).some(
+        ({ x, y, box }) => (x && box.right - box.left <= 1) || (y && box.bottom - box.top <= 1),
+      );
+    // True when the boxes that clip x leave none of the rect.
     const hiddenWholeX = (el: Element | null, r: DOMRect) => {
       let [left, right] = [r.left, r.right];
-      for (let a = el; a && a !== document.documentElement; a = a.parentElement) {
-        const cs = getComputedStyle(a);
-        if (cs.display === "contents" || cs.overflowX === "visible") continue;
-        const b = a.getBoundingClientRect();
-        [left, right] = [Math.max(left, b.left), Math.min(right, b.right)];
+      for (const { x, box } of el ? clippers(el) : []) {
+        if (x) [left, right] = [Math.max(left, box.left), Math.min(right, box.right)];
       }
       return right <= left;
     };
@@ -85,6 +119,50 @@ function measure(page: Page) {
     return { scrollWidth: document.documentElement.scrollWidth, clientWidth: vw, cut };
   });
 }
+
+// The measurement's own controls: 260px-wide text starting 200px into a 390px
+// screen, inside a box that ends at 100px. Whether that box hides the text
+// depends on the containing block, not on the DOM (#113).
+test.describe("what counts as cut", () => {
+  test.use({ viewport: { width: 390, height: 800 } });
+  const box = "overflow: hidden; width: 100px; height: 50px;";
+  const text = "white-space: nowrap; width: 260px; left: 200px; top: 0; font: 20px monospace;";
+  const label = (style: string) => `<div style="${text} ${style}">a label past the edge</div>`;
+  const cases: [string, string, boolean][] = [
+    [
+      "an absolute label in a static clip box is not clipped by it",
+      `<div style="position: relative"><div style="${box}">${label("position: absolute")}</div></div>`,
+      true,
+    ],
+    [
+      "an absolute label in a relative clip box is hidden whole",
+      `<div style="position: relative; ${box}">${label("position: absolute")}</div>`,
+      false,
+    ],
+    [
+      "a fixed label escapes even a relative clip box",
+      `<div style="position: relative; ${box}">${label("position: fixed")}</div>`,
+      true,
+    ],
+    [
+      "a fixed label in a transformed clip box is hidden whole",
+      `<div style="translate: 0 0; ${box}">${label("position: fixed")}</div>`,
+      false,
+    ],
+    [
+      "a label under the clip box's 300px right border is hidden whole",
+      `<div style="position: relative; ${box} border-right: 300px solid">${label("position: absolute")}</div>`,
+      false,
+    ],
+  ];
+  for (const [name, html, isCut] of cases) {
+    test(name, async ({ page }) => {
+      await page.setContent(`<body style="margin: 0; overflow-x: clip">${html}</body>`);
+      const { cut } = await measure(page);
+      expect(cut).toEqual(isCut ? ['<div> "a label past the edge"'] : []);
+    });
+  }
+});
 
 for (const width of WIDTHS) {
   test.describe(`at ${width}px`, () => {

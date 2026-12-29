@@ -6,8 +6,13 @@
   import LandscapeModal from "$lib/components/LandscapeModal.svelte";
   import Nav from "$lib/components/Nav.svelte";
   import Footer from "$lib/components/Footer.svelte";
+  import { onMount } from "svelte";
 
   let { children, data } = $props();
+
+  // Positive evidence for tests that the layout's client code has run: a child's
+  // onMount (PrismicPreview's listeners included) runs before this one.
+  onMount(() => document.documentElement.setAttribute("data-hydrated", ""));
 
   const SITE_NAME = "Vineyard Custom Homes";
   const SITE_URL = "https://www.vineyardconstruction.com";
@@ -91,13 +96,20 @@
   {@html `<script type="application/ld+json">${JSON.stringify(structuredData)}</${"script"}>`}
 </svelte:head>
 
-<main style="overscroll-behavior: auto contain;">
+<a
+  href="#main"
+  class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-40 focus:bg-white focus:text-dark focus:px-6 focus:py-4"
+>
+  Skip to content
+</a>
+<header>
   <Nav />
-
+</header>
+<!-- tabindex: the skip link moves focus here, not only the scroll position. -->
+<main id="main" tabindex="-1" class="outline-none" style="overscroll-behavior: auto contain;">
   {@render children?.()}
-
-  <Footer />
 </main>
+<Footer />
 <LandscapeModal />
 {#if data.isPreviewSession}
   <PrismicPreview {repositoryName} />

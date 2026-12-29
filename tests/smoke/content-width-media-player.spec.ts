@@ -1,5 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
 
+// Background videos mount only without reduced motion, which the shared config
+// emulates everywhere; background-video.spec.ts tests the reduced case.
+test.use({ contextOptions: { reducedMotion: "no-preference" } });
+
 // ContentWidthMedia's "show as player" toggle. On: a Vimeo player with
 // controls and sound (no background, autoplay, loop or mute), in a box of the
 // video's own shape, alone or two to a row. Off: the muted background loop,

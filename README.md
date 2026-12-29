@@ -1,12 +1,12 @@
 # Vineyard Custom Homes
 
 Marketing site for [Vineyard Custom Homes](https://www.vineyardconstruction.com), a custom home
-builder in Eagle, Idaho. Built with SvelteKit 5, Prismic CMS, and Tailwind CSS v4, deployed to
+builder in Eagle, Idaho. Built with SvelteKit 3 and Svelte 5, Prismic CMS, and Tailwind CSS v4, deployed to
 Netlify.
 
 ## Stack
 
-- **SvelteKit 5** (runes) + **Vite 6**
+- **SvelteKit 3** + **Svelte 5** (runes) + **Vite 8**
 - **Prismic** CMS via `@prismicio/client` / `@prismicio/svelte` (the Prismic CLI and Type Builder for content modeling)
 - **Tailwind CSS v4** (`@tailwindcss/vite`)
 - **Netlify** (`@sveltejs/adapter-netlify`)
@@ -15,7 +15,7 @@ Netlify.
 
 ## Prerequisites
 
-- Node 22 (matches `netlify.toml` and CI)
+- Node 24 (`.nvmrc`; matches `netlify.toml` and CI)
 - pnpm (`corepack enable` or install globally)
 
 ## Getting started
@@ -55,8 +55,10 @@ The Prismic repository name (`vineyard-custom-homes`) is set in `prismic.config.
 ## Content & previews
 
 Content is authored in Prismic. Document `url`s resolve via the route resolver in
-`src/lib/prismicio.js`. Preview/edit routing is wired through `@prismicio/svelte/kit`
-(`src/routes/api/preview/` + the `[[preview=preview]]` param).
+`src/lib/prismicio.js`. Preview sessions start at `src/routes/api/preview/` (`redirectToPreviewURL` from
+`@prismicio/svelte/kit`) and render under the `[[preview=preview]]` param; the toolbar is the local
+`src/lib/components/PrismicPreview.svelte`, because the upstream one's options are rejected by
+SvelteKit 3.
 
 ## CI / deploy
 

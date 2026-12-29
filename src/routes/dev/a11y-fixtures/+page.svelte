@@ -12,7 +12,7 @@
      white and the heading ran under the logo. -->
 <div class="bg-dark h-28" aria-hidden="true"></div>
 
-<main>
+<div>
   <header>
     <h1>Accessibility fixtures</h1>
     <p>
@@ -37,4 +37,4 @@
       <code>aria-label</code> override is needed.
     </p>
   </section>
-</main>
+</div>

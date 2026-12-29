@@ -1,6 +1,7 @@
 <script lang="ts">
   import { fade } from "svelte/transition";
   import { onMount } from "svelte";
+  import { Pause, Play } from "@lucide/svelte";
   import ContentWidth from "../ContentWidth/ContentWidth.svelte";
   import type { ImageField } from "@prismicio/client";
   import { useSwipe, type SwipeCustomEvent } from "svelte-gestures";
@@ -78,6 +79,7 @@
   // Reduced motion turns autoplay off, as reddoor-website's shared Slideshow
   // (the Rubrik Zero Labs case study on reddoorla.com) does; the dots and a
   // swipe still move between cards.
+  let container: HTMLElement;
   let hovered = $state(false);
   let keyboardFocused = $state(false);
   let reduceMotion = $state(false);
@@ -125,7 +127,7 @@
     currentIndex = index;
   };
 
-  const _toggleAutoplay = (): void => {
+  const toggleAutoplay = (): void => {
     isAutoPlaying = !isAutoPlaying;
   };
 
@@ -133,6 +135,9 @@
     if (testimonials.length > 0) {
       testimonialArray = testimonials;
     }
+    // A mouse already resting here when the page loads enters nothing (#157).
+    // Where nothing can hover, `:hover` is only the last tap.
+    hovered = window.matchMedia("(hover: hover)").matches && container.matches(":hover");
   });
 
   const handleSwipe = (e: SwipeCustomEvent): void => {
@@ -146,22 +151,42 @@
 
 <ContentWidth>
   <div
-    class="w-full h-full relative bg-white"
+    class="group w-full h-full relative bg-white"
     role="group"
     aria-roledescription="carousel"
-    aria-label="Testimonials from our partners"
+    aria-labelledby="partners-heading"
+    bind:this={container}
+    onpointermove={onPointerEnter}
     onpointerenter={onPointerEnter}
     onpointerleave={onPointerLeave}
     onfocusin={onFocusIn}
     onfocusout={onFocusOut}
   >
     <div class="mb-12 text-center">
-      <h3 class="text-sm lg:text-base tracking-[0.2em] text-light font-light uppercase">
-        FROM OUR PARTNERS
-      </h3>
+      <h2 id="partners-heading" class="type-h3 text-light-strong">FROM OUR PARTNERS</h2>
     </div>
+    <!-- The way to stop it for a finger or a screen reader, which hold no card
+         by hovering (WCAG 2.2.2, #156). A mouse sees it on hover, a keyboard on
+         focus, and touch always. Nothing moves under reduced motion, so there
+         it has nothing to stop. -->
+    {#if testimonialArray.length > 1 && !reduceMotion}
+      <button
+        type="button"
+        class="absolute top-0 right-0 -translate-y-2 z-10 size-10 flex items-center justify-center rounded-full border-1 border-light-strong bg-white text-light-strong opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 hover:bg-light-strong hover:text-white transition duration-300"
+        onclick={toggleAutoplay}
+        aria-label={isAutoPlaying ? "Pause testimonials" : "Play testimonials"}
+        data-slider-toggle
+      >
+        {#if isAutoPlaying}
+          <Pause class="size-4" aria-hidden="true" />
+        {:else}
+          <Play class="size-4" aria-hidden="true" />
+        {/if}
+      </button>
+    {/if}
     {#if testimonialArray.length > 0}
       <div
+        aria-live={paused ? "polite" : "off"}
         class="h-129 md:h-92 relative overflow-hidden"
         {...useSwipe(handleSwipe, () => ({
           timeframe: 300,
@@ -172,6 +197,9 @@
         {#each testimonialArray as testimonial, i (i)}
           {#if i === currentIndex}
             <div
+              role="group"
+              aria-roledescription="slide"
+              aria-label="{i + 1} of {testimonialArray.length}"
               class="absolute inset-0 flex flex-col justify-center items-center text-center px-8 lg:px-16"
               in:fade={{ duration: TRANSITION_DURATION / 2, delay: TRANSITION_DURATION / 2 }}
               out:fade={{ duration: TRANSITION_DURATION / 2 }}
@@ -187,10 +215,8 @@
 
               <!-- Attribution -->
               <div class="text-center">
-                <h4 class="text-xl lg:text-2xl text-light font-medium mb-2">
-                  {testimonial.attribution}
-                </h4>
-                <div class="text-sm lg:text-base tracking-[0.1em] text-light uppercase">
+                <p class="type-h4 text-light-strong mb-2">{testimonial.attribution}</p>
+                <div class="text-sm lg:text-base tracking-[0.1em] text-light-strong uppercase">
                   {testimonial.attribution_subheader}
                 </div>
               </div>
@@ -212,17 +238,6 @@
           ></button>
         {/each}
       </div>
-
-      <!-- Optional: Autoplay Toggle Button (for development/testing) -->
-      <!-- Uncomment if you want users to be able to pause autoplay -->
-      <!--
-			<button
-				class="absolute top-4 right-4 px-3 py-1 text-sm bg-gray-200 hover:bg-gray-300 rounded transition-colors"
-				onclick={toggleAutoplay}
-			>
-				{isAutoPlaying ? 'Pause' : 'Play'}
-			</button>
-			-->
     {:else}
       <div class="w-full h-full flex items-center justify-center">
         <p class="text-gray-500">No testimonials available</p>
@@ -230,10 +245,3 @@
     {/if}
   </div>
 </ContentWidth>
-
-<style>
-  /* Custom fade transition styles if needed */
-  :global(.testimonial-fade) {
-    transition: opacity 0.5s ease-in-out;
-  }
-</style>

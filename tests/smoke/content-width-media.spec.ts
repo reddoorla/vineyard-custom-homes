@@ -1,5 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
 
+// Background videos mount only without reduced motion, which the shared config
+// emulates everywhere; background-video.spec.ts tests the reduced case.
+test.use({ contextOptions: { reducedMotion: "no-preference" } });
+
 // The two-col ContentWidthMedia boxes take the editor's `image aspect`.
 // /dev/content-width-media renders the slice once per option.
 const ROUTE = "/dev/content-width-media";
@@ -54,7 +58,7 @@ for (const [viewport, size] of [
 // The single takes its own `image aspect`. 16:9, and a single whose value is
 // absent, null, empty or unknown, keep the 4:3 phone box they have always had
 // (below md, 768px); 4:3, 3:2 and 1:1 hold at every width; `none` takes the
-// photo's own shape from Prismic's `dimensions` (3000×1776 landscape,
+// photo's own shape (3000×1776 landscape,
 // 1920×2560 portrait), and falls back to 16:9 for a single with a video or a
 // photo with no dimensions.
 const sixteenNine = { phone: 4 / 3, wide: 16 / 9 };
@@ -157,6 +161,21 @@ for (const width of [390, 767, 768, 1100, 1440]) {
       expect(video.right, `${key} at ${width}`).toBeGreaterThanOrEqual(box.right - 1);
       expect(video.top, `${key} at ${width}`).toBeLessThanOrEqual(box.top + 1);
       expect(video.bottom, `${key} at ${width}`).toBeGreaterThanOrEqual(box.bottom - 1);
+      // Centred, so both sides are cropped equally (#121).
+      const middle = (r: { left: number; right: number }) => (r.left + r.right) / 2;
+      expect(Math.abs(middle(video) - middle(box)), `${key} at ${width}: centred`).toBeLessThan(1);
     }
   });
 }
+
+test("a slice photo nobody has described is still called a photo, never its file name", async ({
+  page,
+}) => {
+  await page.goto(ROUTE, { waitUntil: "domcontentloaded" });
+  const alts = await page
+    .locator("section img")
+    .evaluateAll((imgs) => imgs.map((img) => img.getAttribute("alt")));
+  expect(alts.length).toBeGreaterThan(0);
+  expect(alts.filter((alt) => !alt?.trim())).toEqual([]);
+  expect(alts).toContain("Vineyard Custom Homes project photo");
+});

@@ -30,7 +30,21 @@
     Array.from({ length: 10 }, (_, i) => (filled.includes(i + 1) ? project(i + 1) : null));
 
   const all = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  // A tile with a preview video: tests/smoke/background-video.spec.ts.
+  const video = project(1);
   const cases = {
+    video: [
+      { ...video, data: { ...video.data, preview_vimeo: "76979871" } } as ProjectDocument,
+      ...Array.from({ length: 9 }, () => null),
+    ],
+    // A tile whose photo an editor has described.
+    described: [
+      {
+        ...video,
+        data: { ...video.data, preview_image: { ...image, alt: "A white farmhouse" } },
+      } as unknown as ProjectDocument,
+      ...Array.from({ length: 9 }, () => null),
+    ],
     all: only(...all),
     live: only(1, 2, 3, 4, 5, 6),
     "lone-seven": only(...all.filter((n) => n !== 6)),
@@ -52,9 +66,14 @@
     "five-empty": only(1, 2, 3, 4, 6),
     "three-empty": only(1, 2, 4, 5, 6),
   };
+
+  // One grid whose slots change after it mounts, as they do in a Prismic
+  // preview: each press shows the next of these cases.
+  const swaps = ["live", "left-empty", "right-empty"] as const;
+  let swap = $state(0);
 </script>
 
-<main>
+<div>
   {#each Object.entries(cases) as [key, slots] (key)}
     <section class="py-16" data-case={key}>
       <ContentWidth class="flex flex-col gap-9">
@@ -62,4 +81,10 @@
       </ContentWidth>
     </section>
   {/each}
-</main>
+  <section class="py-16" data-case="swap" data-shows={swaps[swap]}>
+    <button type="button" data-swap onclick={() => (swap = (swap + 1) % swaps.length)}>Swap</button>
+    <ContentWidth class="flex flex-col gap-9">
+      <GalleryGrid slots={cases[swaps[swap]]} />
+    </ContentWidth>
+  </section>
+</div>

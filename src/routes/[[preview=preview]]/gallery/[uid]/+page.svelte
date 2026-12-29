@@ -4,7 +4,8 @@
   import RichTextSlice from "$lib/slices/RichText/index.svelte";
   import ContentWidthMediaSlice from "$lib/slices/ContentWidthMedia/index.svelte";
   import ProjectImage from "$lib/components/ProjectImage.svelte";
-  import ExtendedTeam from "$lib/components/ExtendedTeam.svelte";
+  import ExtendedTeam, { credits } from "$lib/components/ExtendedTeam.svelte";
+  import { vimeoIdOr } from "$lib/hero";
   import ScreenWidthMedia from "$lib/components/ScreenWidth/ScreenWidthMedia.svelte";
 
   const components = {
@@ -15,12 +16,15 @@
   let { data } = $props();
 
   const content = $derived(data.page.data);
+  const hasCredits = $derived(credits(content.team).length > 0);
+  const quote = $derived(content.testimonial?.trim());
+  const attribution = $derived(content.testimonial_attribution?.trim());
 </script>
 
 {#key data}
   <ScreenWidthMedia
     class="brightness-80 bg-dark"
-    vimeoId={content.hero_vimeo_id || ""}
+    vimeoId={vimeoIdOr(content.hero_vimeo_id, "")}
     field={content.hero_image}
     darken
     percentHeight={66}
@@ -41,15 +45,25 @@
     </div>
   </ScreenWidthMedia>
 
-  <section class="py-32">
-    <ContentWidth class="gap-9 flex flex-col items-center">
-      <ExtendedTeam team={content.team} />
-      <div>
-        <h1 class="text-dark uppercase text-center max-w-[900px] mt-32">{content.testimonial}</h1>
-        <h3 class="text-dark mt-16 text-center">{content.testimonial_attribution}</h3>
-      </div>
-    </ContentWidth>
-  </section>
+  {#if hasCredits || quote}
+    <section class="py-32" data-project-words>
+      <ContentWidth class="gap-9 flex flex-col items-center">
+        <ExtendedTeam team={content.team} />
+        {#if quote}
+          <figure class={hasCredits ? "mt-32" : ""} data-project-quote>
+            <blockquote class="type-h1 text-dark uppercase text-center max-w-[900px]">
+              {quote}
+            </blockquote>
+            {#if attribution}
+              <figcaption class="type-h3 text-dark mt-16 text-center">
+                {attribution}
+              </figcaption>
+            {/if}
+          </figure>
+        {/if}
+      </ContentWidth>
+    </section>
+  {/if}
 
   <SliceZone slices={data.page.data.slices} {components} context={{ vimeo: data.vimeo }} />
 
@@ -68,7 +82,7 @@
       {/if}
       <a
         href="/gallery"
-        class="flex flex-row gap-4 text-light hover:text-dark transition-colors duration-300 items-center justify-center mt-16"
+        class="flex flex-row gap-4 text-light-strong hover:text-dark transition-colors duration-300 items-center justify-center mt-16"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -91,7 +105,7 @@
             fill="currentColor"
           />
         </svg>
-        <h3 class="bump">BACK TO PROJECTS</h3>
+        <span class="type-h3 bump">BACK TO PROJECTS</span>
       </a>
     </ContentWidth>
   </section>

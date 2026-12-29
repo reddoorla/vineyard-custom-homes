@@ -299,6 +299,60 @@ test.describe("phone, 390px", () => {
   });
 });
 
+// The layout follows the slots when they change on a mounted page, as in a
+// Prismic preview: a swapped grid lays out as one that began that way (#151).
+for (const width of [1440, 390]) {
+  test(`a grid whose slots change re-lays itself out at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.locator("html[data-hydrated]").waitFor({ state: "attached" });
+    const shape = async (key: string) => {
+      const { slots, grid } = await tiles(page, key);
+      return {
+        height: Math.round(grid.bottom - grid.top),
+        tiles: [...slots].map(([n, b]) => [n, Math.round(b.width), Math.round(b.height)]),
+      };
+    };
+    for (const key of ["left-empty", "right-empty", "live"]) {
+      await page.locator("[data-swap]").click();
+      await expect(page.locator('[data-case="swap"]')).toHaveAttribute("data-shows", key);
+      expect(await shape("swap"), key).toEqual(await shape(key));
+    }
+  });
+}
+
+test("each tile asks for a photo as wide as it draws it, cropping included", async ({ page }) => {
+  const sizes = await page
+    .locator('[data-case="all"] [data-project-tile]')
+    .evaluateAll((els) =>
+      els.map((el) => [
+        el.querySelector("a")!.getAttribute("href")!.replace("/gallery/slot-", ""),
+        el.querySelector("img")!.sizes,
+      ]),
+    );
+  const full = "(min-width: 1565px) 1440px, 92vw";
+  const cropped = "(min-width: 1565px) 1080px, (min-width: 768px) 70vw, 92vw";
+  expect(Object.fromEntries(sizes)).toEqual({
+    1: full,
+    2: cropped,
+    3: "(min-width: 768px) 46vw, 92vw",
+    4: full,
+    5: cropped,
+    6: full,
+    7: full,
+    8: full,
+    9: full,
+    10: full,
+  });
+});
+
+test("a tile's link is called by its project's name alone, whatever its photo says", async ({
+  page,
+}) => {
+  const tile = page.locator('[data-case="described"] [data-project-tile]');
+  await expect(tile.locator("img")).toHaveAttribute("alt", "");
+  await expect(tile.getByRole("link")).toHaveAccessibleName("Slot 1");
+});
+
 test("every case at 1440, 1024 and 390 keeps a 36px gap between rows, and none outside them", async ({
   page,
 }) => {

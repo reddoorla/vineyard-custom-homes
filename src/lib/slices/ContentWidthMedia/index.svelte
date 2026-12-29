@@ -1,10 +1,13 @@
 <script lang="ts">
-  import VimeoGate from "$lib/components/VimeoGate.svelte";
+  import BackgroundVideo from "$lib/components/BackgroundVideo.svelte";
+  import BackgroundVideoToggle from "$lib/components/BackgroundVideoToggle.svelte";
+  import { BackgroundVideo as Video } from "$lib/backgroundVideo.svelte";
   import ContentWidth from "$lib/components/ContentWidth/ContentWidth.svelte";
   import { PrismicImage } from "@prismicio/svelte";
   import TextBlock from "$lib/components/TextBlock.svelte";
   import type { ContentWidthMediaSlice } from "../../../../prismicio-types";
   import { cappedWidths } from "@reddoorla/maintenance/images";
+  import { withFallbackAlt } from "$lib/image-alt";
   import { isFilled, type ImageField, type RichTextField } from "@prismicio/client";
   import { parseVimeo, type VimeoShapes } from "$lib/vimeoShapes";
 
@@ -75,6 +78,10 @@
     return kept.length ? (kept as RichTextField) : null;
   };
 
+  // The background loops, one a column; the single uses the first.
+  const videoOne = new Video();
+  const videoTwo = new Video();
+
   // Each column's box, and its background video's, by the editor's `image aspect`.
   // Full class strings, so Tailwind's scanner sees every one. 9:16 and 1:1 fall
   // back to 4:3 below md, as they always have; 3:4 and 2:3 are mild enough to
@@ -101,20 +108,25 @@
     "3:2": "aspect-[3/2]",
     "1:1": "aspect-square",
   };
-  // `none` sizes the box to the photo's own shape, from Prismic's `dimensions`,
-  // so nothing is cropped. A video has no shape Prismic knows, so `none` with a
-  // Vimeo id, or a photo without usable dimensions, falls back to 16:9. The
-  // background video itself is unchanged: 16:9 at the box's full height, so in
-  // every box at least as tall as 16:9 it covers the box and its sides are cropped.
+  // `none` gives the box no shape, so it takes the photo's own (from the width
+  // and height PrismicImage sets) and nothing is cropped. A video has no shape
+  // Prismic knows, so `none` with a Vimeo id, or a photo without usable
+  // dimensions, falls back to 16:9. The background video itself is unchanged:
+  // 16:9 at the box's full height, so in every box at least as tall as 16:9 it
+  // covers the box and its sides are cropped.
   const single = $derived.by(() => {
-    if (slice.variation !== "default") return { box: "", style: undefined };
+    if (slice.variation !== "default") return "";
     const { image_aspect, image, vimeo_id } = slice.primary;
     const { width = 0, height = 0 } = image?.dimensions ?? {};
-    if (image_aspect === "none" && !vimeo_id && width > 0 && height > 0)
-      return { box: "", style: `aspect-ratio: ${width} / ${height}` };
+    if (image_aspect === "none" && !parseVimeo(vimeo_id).id && width > 0 && height > 0) return "";
     const key = image_aspect && Object.hasOwn(singleAspects, image_aspect) ? image_aspect : "16:9";
-    return { box: singleAspects[key], style: undefined };
+    return singleAspects[key];
   });
+
+  // A photo nobody has described yet is at least called a photo: with no alt at
+  // all a screen reader reads its file name out.
+  const described = (image: ImageField) =>
+    withFallbackAlt(image, "Vineyard Custom Homes project photo");
 </script>
 
 {#snippet textCell(field: RichTextField, pad: string)}
@@ -136,7 +148,7 @@
     data-player-photo={video ? undefined : ""}
   >
     <PrismicImage
-      field={image}
+      field={described(image)}
       widths={cappedWidths(image)}
       sizes={p.sizes}
       {loading}
@@ -162,24 +174,19 @@
     {#if p}
       {@render playerBox(p, slice.primary.image, undefined)}
     {:else}
-      <div class="{single.box} w-full overflow-hidden" style={single.style}>
+      <div class="{single} w-full overflow-hidden">
         <PrismicImage
-          field={slice.primary.image}
+          field={described(slice.primary.image)}
           widths={cappedWidths(slice.primary.image)}
           sizes="92vw"
           class="w-full h-full object-cover"
         />
-        {#if slice.primary.vimeo_id}
-          <VimeoGate>
-            <iframe
-              title="background video"
-              src={`https://player.vimeo.com/video/${slice.primary.vimeo_id}?background=1&muted=1&loop=1&autoplay=1&dnt=1`}
-              class="absolute top-1/2 left-1/2 -translate-1/2 h-full aspect-video"
-              frameborder="0"
-              allowfullscreen
-            ></iframe>
-          </VimeoGate>
-        {/if}
+        <BackgroundVideo
+          video={videoOne}
+          vimeoId={slice.primary.vimeo_id}
+          class="absolute top-1/2 left-1/2 -translate-1/2 h-full aspect-video"
+        />
+        <BackgroundVideoToggle video={videoOne} class="bottom-4 right-4" />
       </div>
     {/if}
   {/if}
@@ -209,23 +216,18 @@
     {:else}
       <div class="{aspect.box} mt-9 md:mt-0 md:w-1/2 md:pr-4.5 relative overflow-hidden">
         <PrismicImage
-          field={slice.primary.image_one}
+          field={described(slice.primary.image_one)}
           widths={cappedWidths(slice.primary.image_one)}
           sizes="(min-width: 768px) 46vw, 92vw"
           loading="lazy"
           class="w-full h-full object-cover"
         />
-        {#if slice.primary.vimeo_id_one}
-          <VimeoGate>
-            <iframe
-              title="background video"
-              src={`https://player.vimeo.com/video/${slice.primary.vimeo_id_one}?background=1&muted=1&loop=1&autoplay=1&dnt=1`}
-              class="absolute top-1/2 left-1/2 -translate-1/2 w-full {aspect.video}"
-              frameborder="0"
-              allowfullscreen
-            ></iframe>
-          </VimeoGate>
-        {/if}
+        <BackgroundVideo
+          video={videoOne}
+          vimeoId={slice.primary.vimeo_id_one}
+          class="absolute top-1/2 left-1/2 -translate-1/2 w-full {aspect.video}"
+        />
+        <BackgroundVideoToggle video={videoOne} class="bottom-4 right-4 md:right-8.5" />
       </div>
     {/if}
     {#if textTwo}
@@ -241,24 +243,19 @@
     {:else}
       <div class="{aspect.box} mt-9 md:mt-0 md:w-1/2 md:pl-4.5 relative overflow-hidden">
         <PrismicImage
-          field={slice.primary.image_two}
+          field={described(slice.primary.image_two)}
           widths={cappedWidths(slice.primary.image_two)}
           sizes="(min-width: 768px) 46vw, 92vw"
           loading="lazy"
           class="w-full h-full object-cover"
         />
-        {#if slice.primary.vimeo_id_two}
-          <VimeoGate>
-            <iframe
-              title="background video"
-              src={`https://player.vimeo.com/video/${slice.primary.vimeo_id_two}?background=1&muted=1&loop=1&autoplay=1&dnt=1`}
-              class="absolute top-1/2 left-1/2 -translate-1/2 w-full {aspect.video}"
-              frameborder="0"
-              allowfullscreen
-            ></iframe>
-          </VimeoGate>
-        {/if}
+        <BackgroundVideo
+          video={videoTwo}
+          vimeoId={slice.primary.vimeo_id_two}
+          class="absolute top-1/2 left-1/2 -translate-1/2 w-full {aspect.video}"
+        />
         <div class="absolute h-full w-0 md:w-5 bg-white top-0 -left-0.5"></div>
+        <BackgroundVideoToggle video={videoTwo} />
       </div>
     {/if}
   {/if}

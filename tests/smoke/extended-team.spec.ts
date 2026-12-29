@@ -49,11 +49,39 @@ test("two credits: heading, arrow, the two entries with one rule between them", 
   await expect(entries.nth(1).locator("[data-team-label]")).toHaveText("Architect");
   for (const i of [0, 1]) expect(await nameAboveLabel(entries.nth(i))).toBe(true);
 
-  // Name dark, label light, as the old Design / Architect labels were.
+  // Name dark, label light. The words are the darker #547899, which reads on
+  // white (4.64:1); the rule and arrow keep the brand's light blue.
   const color = (l: Locator) => l.evaluate((el) => getComputedStyle(el).color);
-  expect(await color(block.locator("h3").first())).toBe("rgb(123, 160, 196)");
+  expect(await color(block.locator("h2"))).toBe("rgb(84, 120, 153)");
   expect(await color(entries.nth(0).locator("[data-team-name]"))).toBe("rgb(0, 38, 62)");
-  expect(await color(entries.nth(0).locator("[data-team-label]"))).toBe("rgb(123, 160, 196)");
+  expect(await color(entries.nth(0).locator("[data-team-label]"))).toBe("rgb(84, 120, 153)");
+
+  // The credits are not headings (#139), and are still set like one.
+  await expect(block.getByRole("heading")).toHaveCount(1);
+  expect((await entries.nth(0).textContent())?.replace(/\s+/g, " ").trim()).toBe(
+    "Phil Norman Design Group , Interior Design",
+  );
+  const type = (l: Locator) =>
+    l.evaluate((el) => {
+      const c = getComputedStyle(el);
+      return [
+        c.fontFamily.split(",")[0],
+        c.fontSize,
+        c.fontWeight,
+        c.letterSpacing,
+        c.lineHeight,
+        c.textTransform,
+      ];
+    });
+  expect(await type(entries.nth(0))).toEqual([
+    "proxima-nova",
+    "17px",
+    "400",
+    "4.25px",
+    "25.5px",
+    "uppercase",
+  ]);
+  expect(await type(block.locator("h2"))).toEqual(await type(entries.nth(0)));
 
   // The rule: 23px wide (Figma), 1px tall, light blue, centred under the entries.
   const rule = block.locator("[data-team-rule]");

@@ -23,10 +23,10 @@
   };
 </script>
 
-<main>
+<div>
   {#each Object.entries(cases) as [key, team] (key)}
     <section class="py-16 flex flex-col items-center" data-case={key}>
       <ExtendedTeam {team} />
     </section>
   {/each}
-</main>
+</div>

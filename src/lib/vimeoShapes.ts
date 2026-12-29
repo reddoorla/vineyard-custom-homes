@@ -57,6 +57,9 @@ async function lookUp(key: string, fetch: typeof globalThis.fetch): Promise<Vime
       why = "no usable width and height";
     } else why = `HTTP ${res.status}`;
   } catch (err) {
+    // The caller gave up on this lookup (the simulator, when the id changes
+    // under it); Vimeo refused nothing. The 8 s limit is a TimeoutError.
+    if (err instanceof Error && err.name === "AbortError") return null;
     why = err instanceof Error ? err.message : String(err);
   }
   console.warn(

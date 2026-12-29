@@ -59,17 +59,17 @@
         />
       </svg>
       <div class="flex flex-col items-center gap-4 text-center">
-        <h3 class="text-light">CALL</h3>
+        <h2 class="type-h3 text-light-strong">CALL</h2>
         <p class="text-dark">
           208.724.4034 <br /> to speak directly with Josiah, one of our owners.
         </p>
       </div>
       <div class="flex flex-col items-center gap-4 text-center">
-        <h3 class="text-light">ADDRESS</h3>
+        <h2 class="type-h3 text-light-strong">ADDRESS</h2>
         <p class="text-dark">12 N. Echohawk Lane, no. 102 <br /> Eagle ID 83616</p>
       </div>
       <div class="flex flex-col items-center gap-4 text-center">
-        <h3 class="text-light">EMAIL</h3>
+        <h2 class="type-h3 text-light-strong">EMAIL</h2>
       </div>
     </div>
 
