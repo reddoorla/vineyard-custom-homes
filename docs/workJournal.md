@@ -617,3 +617,19 @@ Usage: recorded in the home base entry for this session (`journal/`, 2026-12-26)
 **The gallery's slots are tested (#151).** The list of ten is now a function a test can call, and a fixture swaps slots on a mounted grid, so neither a slot wired to the wrong field nor a layout that ignores a change gets through. **Slot seven takes only a project (#153)**, like the other nine.
 
 Usage: recorded in the home base entry for this session (`journal/`, 2026-12-26).
+
+## 2026-12-30 — Maintenance tools 0.127.0, and a contact form that does not wait on a hung Prismic
+
+The confirmation email's wording is read from Prismic while a visitor's form is being sent. If Prismic accepted the connection and then went quiet, that read had no time limit, so the visitor waited until the function was killed (reddoorla/hedloc#88). `@reddoorla/maintenance` 0.127.0 gives each read a limit and falls back to its own wording. `reply-copy.ts` now also passes the package's abort signal to Prismic's client. Without that the limit frees the form but not the request: the client shares one in-flight request per URL, so a hung one would hold up later page loads as well.
+
+This site has no unit-test runner, so nothing here pins the signal; the same file is pinned in reddoor-starter.
+
+`tests/smoke/mobile-overflow.spec.ts` uses the fleet's shared `measure()` instead of its own copy (reddoorla/reddoor-maintenance#1934). The copy was an older rule, so this one judges some text differently: text wholly past the edge, or hidden by a box that clips it, is not a cut.
+
+The five controls on the measurement (#113) are kept and pass against the shared one.
+
+The prerendered pages are the same HTML before and after.
+
+`main-gate.yml` is the current template: a failure that is not the network's is reported at once instead of after 40 seconds (reddoorla/reddoor-maintenance#1897).
+
+Lands on `staging`. Production gets it at the operator's next staging → main promotion.
