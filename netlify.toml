@@ -6,3 +6,19 @@
 [build.environment]
     NODE_VERSION = "24"
     COREPACK_INTEGRITY_KEYS = "0"
+
+# Baseline security headers for every static file, which is every prerendered
+# page. Netlify does not apply these to a page a function renders, so
+# src/lib/security/headers.ts sets the same values there, and
+# tests/smoke/security-headers.spec.ts fails when the two differ.
+# No Strict-Transport-Security line, on purpose (the operator, 2026-12-30):
+# Netlify sends its own, and our usual one would also cover every subdomain of
+# the client's address, mail and portals included.
+[[headers]]
+    for = "/*"
+    [headers.values]
+        X-Content-Type-Options = "nosniff"
+        X-Frame-Options = "SAMEORIGIN"
+        Referrer-Policy = "strict-origin-when-cross-origin"
+        Permissions-Policy = "camera=(), microphone=(), geolocation=(), interest-cohort=()"
+        Cross-Origin-Opener-Policy = "same-origin"
