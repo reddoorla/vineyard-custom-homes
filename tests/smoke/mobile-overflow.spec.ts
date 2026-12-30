@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { measure } from "@reddoorla/maintenance/smoke";
 
 // No page may be wider than a phone or a tablet, and no text a visitor can see
 // may run past the right edge. Ported from medical-solutions-of-texas
@@ -25,6 +26,9 @@ import { test, expect, type Page } from "@playwright/test";
 // the edge in layout, is hidden whole. A line clipped anywhere short of being
 // hidden, at the edge (the body's overflow-x: clip) or inside it, still counts
 // if it runs past the edge.
+//
+// measure() is the fleet's shared check (reddoorla/reddoor-maintenance#1934), which
+// carries fixture tests for each of these rules.
 const ROUTES = ["/", "/about", "/contact", "/gallery", "/gallery/enzos"];
 const WIDTHS = [320, 390, 768, 820, 1024, 1100, 1280, 1440];
 
@@ -39,88 +43,7 @@ async function gotoLoaded(page: Page, path: string) {
   await page.locator("html[data-hydrated]").waitFor({ state: "attached" });
 }
 
-function measure(page: Page) {
-  return page.evaluate(() => {
-    const vw = document.documentElement.clientWidth;
-    const cut: string[] = [];
-    // True when the box holds even its fixed descendants.
-    const holdsFixed = (cs: CSSStyleDeclaration) =>
-      [cs.transform, cs.translate, cs.rotate, cs.scale, cs.perspective, cs.filter].some(
-        (v) => v && v !== "none",
-      ) ||
-      cs.backdropFilter !== "none" ||
-      /paint|layout|strict|content/.test(cs.contain) ||
-      /transform|translate|rotate|scale|perspective|filter/.test(cs.willChange);
-    // The boxes that clip an element's own text, innermost first, each with the
-    // axes it clips and its padding box, which is where CSS clips. An overflow
-    // box clips only what its containing blocks lead to it: a fixed element
-    // escapes every ancestor that does not hold fixed boxes, and an absolute one
-    // escapes each static ancestor below its containing block (#113).
-    const clippers = (el: Element) => {
-      const found: {
-        x: boolean;
-        y: boolean;
-        box: Record<"left" | "right" | "top" | "bottom", number>;
-      }[] = [];
-      let position = "static";
-      for (let a: Element | null = el; a && a !== document.documentElement; a = a.parentElement) {
-        const cs = getComputedStyle(a);
-        if (cs.display === "contents") continue;
-        if (a !== el) {
-          if (position === "fixed" && !holdsFixed(cs)) continue;
-          if (position === "absolute" && cs.position === "static" && !holdsFixed(cs)) continue;
-        }
-        position = cs.position;
-        const [x, y] = [cs.overflowX !== "visible", cs.overflowY !== "visible"];
-        if (!x && !y) continue;
-        const b = a.getBoundingClientRect();
-        found.push({
-          x,
-          y,
-          box: {
-            left: b.left + parseFloat(cs.borderLeftWidth),
-            right: b.right - parseFloat(cs.borderRightWidth),
-            top: b.top + parseFloat(cs.borderTopWidth),
-            bottom: b.bottom - parseFloat(cs.borderBottomWidth),
-          },
-        });
-      }
-      return found;
-    };
-    // True when the text's element or an ancestor clips it away entirely on an axis it clips:
-    // the sr-only pattern (1px, overflow hidden) or a collapsed panel. An
-    // ancestor that clips only x while 0px tall still paints the text, so the
-    // axes are checked separately; display: contents boxes have no rect.
-    const clippedAway = (el: Element) =>
-      clippers(el).some(
-        ({ x, y, box }) => (x && box.right - box.left <= 1) || (y && box.bottom - box.top <= 1),
-      );
-    // True when the boxes that clip x leave none of the rect.
-    const hiddenWholeX = (el: Element | null, r: DOMRect) => {
-      let [left, right] = [r.left, r.right];
-      for (const { x, box } of el ? clippers(el) : []) {
-        if (x) [left, right] = [Math.max(left, box.left), Math.min(right, box.right)];
-      }
-      return right <= left;
-    };
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-      if (!n.textContent?.trim()) continue;
-      const el = n.parentElement;
-      if (el && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
-      if (el && clippedAway(el)) continue;
-      const range = document.createRange();
-      range.selectNodeContents(n);
-      const past = [...range.getClientRects()].filter((r) => r.width > 0 && r.right > vw + 1);
-      if (past.some((r) => r.left < vw - 1 && !hiddenWholeX(el, r))) {
-        cut.push(`<${el?.tagName.toLowerCase()}> "${n.textContent.trim().slice(0, 60)}"`);
-      }
-    }
-    return { scrollWidth: document.documentElement.scrollWidth, clientWidth: vw, cut };
-  });
-}
-
-// The measurement's own controls: 260px-wide text starting 200px into a 390px
+// Controls on the measurement, kept from before it was shared: 260px-wide text starting 200px into a 390px
 // screen, inside a box that ends at 100px. Whether that box hides the text
 // depends on the containing block, not on the DOM (#113).
 test.describe("what counts as cut", () => {

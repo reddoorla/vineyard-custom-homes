@@ -39,3 +39,4 @@ test-results/
 *.log
 .vercel/
 .reddoor-a11y/
+.reddoor-a11y-spec-*/
