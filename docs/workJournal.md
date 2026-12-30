@@ -624,7 +624,7 @@ The confirmation email's wording is read from Prismic while a visitor's form is 
 
 This site has no unit-test runner, so nothing here pins the signal; the same file is pinned in reddoor-starter.
 
-`tests/smoke/mobile-overflow.spec.ts` uses the fleet's shared `measure()` instead of its own copy (reddoorla/reddoor-maintenance#1934). The copy was an older rule, so this one judges some text differently: text wholly past the edge, or hidden by a box that clips it, is not a cut.
+`tests/smoke/mobile-overflow.spec.ts` uses the fleet's shared `measure()` instead of its own copy (reddoorla/reddoor-maintenance#1934). The shared one also reports text cut at the left edge and text inside closed shadow roots, which the copy did not.
 
 The five controls on the measurement (#113) are kept and pass against the shared one.
 
