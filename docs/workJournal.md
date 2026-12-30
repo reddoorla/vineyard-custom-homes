@@ -656,3 +656,7 @@ The spec frames the page in a real browser. Its first version framed
 cases passed whatever the headers said. It now serves the site under a made-up
 public name. With the simulator treated as an ordinary page two cases go red;
 with no hook, six of seven.
+
+The review found the spec would have stayed green if the simulator were
+prerendered again, because the suite runs on the dev server, where the hook
+answers every page. It now also holds `prerender = false`.

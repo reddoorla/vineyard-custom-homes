@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { PAGE_HEADERS, SIMULATOR_HEADERS } from "../../src/lib/security/headers";
+import { prerender } from "../../src/routes/slice-simulator/+page";
 
 /** netlify.toml's headers for `/*`: what every prerendered page is sent. */
 function netlifyHeaders(): Record<string, string> {
@@ -23,7 +24,7 @@ test("static files and rendered pages carry the same headers", () => {
 
 for (const path of ["/contact", "/no-such-page-here"]) {
   test(`${path} carries the security headers`, async ({ request }) => {
-    const headers = (await request.get(path)).headers();
+    const headers = (await request.get(path, { maxRedirects: 0 })).headers();
     for (const [name, value] of Object.entries(PAGE_HEADERS))
       expect(headers[name.toLowerCase()], name).toBe(value);
   });
@@ -36,6 +37,12 @@ test("the slice simulator names its framers and sends no X-Frame-Options", async
   expect(headers["x-frame-options"]).toBeUndefined();
 });
 
+// This suite runs on the dev server, where the hook answers every page. Built, a
+// prerendered simulator is a static file with netlify.toml's SAMEORIGIN.
+test("the slice simulator is rendered on request", () => {
+  expect(prerender).toBe(false);
+});
+
 // A real frame from another origin: the header text alone does not prove that a
 // browser lets Prismic in and keeps everyone else out. The site is served under
 // a made-up public name, with its real responses: Chrome blocks any public page
@@ -44,7 +51,7 @@ const SITE = "https://site.example";
 for (const [framer, path, shown] of [
   ["https://example-repo.prismic.io/builder", "/slice-simulator", true],
   ["https://example.com/", "/slice-simulator", false],
-  ["https://example-repo.prismic.io/builder", "/contact", false],
+  ["https://example-repo.prismic.io/builder", "/", false],
 ] as const) {
   test(`${new URL(framer).host} ${shown ? "can" : "cannot"} frame ${path}`, async ({
     page,
