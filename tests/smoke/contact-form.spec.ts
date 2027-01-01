@@ -4,6 +4,8 @@ import { test, expect } from "@playwright/test";
 // replaces the page, and the typed message, with the site's error page.
 // Every POST is aborted, so nothing is sent.
 test("a send that gets no answer keeps the message and moves to the reason", async ({ page }) => {
+  // A cold dev server can take 30s to hydrate the page.
+  test.setTimeout(60_000);
   await page.route("**/contact*", (route) =>
     route.request().method() === "POST" ? route.abort("internetdisconnected") : route.fallback(),
   );
