@@ -11,6 +11,21 @@
     formTs?: number;
   } = $props();
   let submitting = $state(false);
+
+  const SEND_ERROR = "We couldn't send that. Check your connection and try again.";
+  /** Set when a send got no answer from the action (a dropped connection, a
+   *  proxy's own error page). Applying that result would swap the page, and the
+   *  typed message with it, for the site's error page. */
+  let sendError = $state("");
+  // Gone while a send is in flight, so the same words are announced again.
+  const error = $derived(submitting ? "" : sendError || form?.error);
+
+  /** Focused on a failed send: it is the form's first row and the button its
+   *  last, so on a phone it is off screen from where the visitor pressed. */
+  let errorEl = $state<HTMLElement | null>(null);
+  $effect(() => {
+    if (error) errorEl?.focus();
+  });
 </script>
 
 {#if form?.success}
@@ -26,15 +41,22 @@
     method="POST"
     use:enhance={() => {
       submitting = true;
-      return async ({ update }) => {
-        await update();
+      sendError = "";
+      return async ({ result, update }) => {
+        if (result.type === "error") sendError = SEND_ERROR;
+        else await update();
         submitting = false;
       };
     }}
   >
-    {#if form?.error}
-      <p role="alert" class="text-dark border-1 border-light rounded-[3px] p-4 text-center">
-        {form.error}
+    {#if error}
+      <p
+        bind:this={errorEl}
+        role="alert"
+        tabindex="-1"
+        class="text-dark border-1 border-light rounded-[3px] p-4 text-center"
+      >
+        {error}
       </p>
     {/if}
 
