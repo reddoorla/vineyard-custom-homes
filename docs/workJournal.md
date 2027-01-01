@@ -660,3 +660,22 @@ with no hook, six of seven.
 The review found the spec would have stayed green if the simulator were
 prerendered again, because the suite runs on the dev server, where the hook
 answers every page. It now also holds `prerender = false`.
+
+## 2027-01-01: a send that gets no answer keeps what was typed (`fix/keep-message-on-dropped-send`, into `staging`)
+
+When the connection drops while the form is sending, SvelteKit hands the form an
+`error` result, and applying one swaps the whole page for "500 Internal Error".
+The visitor lost the message and was told nothing useful. Reproduced in a
+browser on this site's production build by cutting the POST: the form was gone
+and nothing had been sent. The page now stays as it is, with everything typed
+still in it, and says "We couldn't send that. Check your connection and try
+again." Pressing send again with the connection back delivered the message once,
+whole.
+
+Focus moves to the error, which is the form's first row. Before, a refused send
+moved nothing, so on a phone the reason was off screen above the button. An old
+error is taken away while a new send is running, so the same words are announced
+again.
+
+The fix came from reddoorla/reddoor-starter (#284). The browser test cuts the
+POST; putting the old line back turns it red.
